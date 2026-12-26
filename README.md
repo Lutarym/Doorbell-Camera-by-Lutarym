@@ -17,7 +17,7 @@ A Lovelace card for Home Assistant that counts doorbell presses and shows a came
 
 ## Snapshots
 
-To store a camera snapshot of every press, install the integration [Event Snapshot Recorder by Lutarym](https://github.com/YOUR_GITHUB_USER/event-snapshot-recorder-by-lutarym) and set it up for the same doorbell entity. The card detects it automatically. With the integration the history is also kept for one year, independent of the recorder settings.
+To store a camera snapshot of every press, install the integration [Event Snapshot Recorder by Lutarym](https://github.com/Lutarym/event-snapshot-recorder-by-lutarym) and set it up for the same doorbell entity. The card detects it automatically. With the integration the history is also kept for one year, independent of the recorder settings.
 
 ## Installation
 
