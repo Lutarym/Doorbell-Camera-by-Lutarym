@@ -1,5 +1,7 @@
 # Doorbell Camera Card by Lutarym
 
+![Doorbell Camera Card](docs/Doorbell.png)
+
 A Lovelace card for Home Assistant that counts doorbell presses and shows a camera image in fullscreen when someone rings.
 
 ## Features
