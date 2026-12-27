@@ -63,3 +63,7 @@ duration: 30
 - The fullscreen camera image only appears on devices where the dashboard with this card is currently open.
 - Presses are loaded from the Home Assistant history of up to 365 days.
 - Without the integration, presses come from the recorder history. By default the recorder keeps only 10 days of history. To see a full month or year, raise `purge_keep_days` in the recorder configuration.
+
+## Lizenz
+
+GNU General Public License v3.0 (GPL-3.0), siehe LICENSE.
