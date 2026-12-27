@@ -2,24 +2,26 @@
 
 [English](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/README.md) | **Deutsch** | [Français](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.fr.md) | [Español](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.es.md) | [日本語](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.ja.md)
 
-Version: 1.1.0
+Version: 1.2.0
 
 ![Doorbell Camera Card by Lutarym](Doorbell.png)
 
-Eine Lovelace-Karte für Home Assistant, die zeigt, wann es geklingelt hat, mit dem Kamerabild zu jedem Besuch. Beim Klingeln öffnet sie das Live-Bild der Kamera im Vollbild.
+Eine Lovelace-Karte für Home Assistant, die zeigt, wann es geklingelt hat, mit dem Kamerabild zu jedem Besuch auf einem drehbaren 3D-Kreis. Beim Klingeln öffnet sie das Live-Bild der Kamera im Vollbild.
 
 ## Funktionen
 
-- Zeigt die letzten 5 Besuche als „Zeittunnel“: der neueste vorne, frühere dahinter
+- Zeigt die letzten 8 Besuche als Karten auf einem echten 3D-Kreis, der neueste steht vorne
+- Der Kreis lässt sich endlos drehen: mit der Maus ziehen, mit dem Finger wischen, mit dem Mausrad, den Pfeilknöpfen oder den Pfeiltasten
+- Ein Tipp auf eine Karte an der Seite oder hinten dreht sie nach vorne
+- Ein Tipp auf die vordere Karte öffnet ihr Bild im Vollbild. Ein weiterer Tipp, das X oder die Escape-Taste schließt es
+- Wischen nach links oder rechts blättert im Vollbild durch frühere und spätere Besuche
+- Passt sich an Breite und Höhe der Karte an, auch in der Abschnittsansicht
+- Nach einer Minute ohne Bedienung dreht sich der neueste Besuch wieder nach vorne
+- Ein Tipp auf das Uhrsymbol öffnet das Protokoll mit allen Besuchen des letzten Tages, der letzten Woche, des letzten Monats oder Jahres
+- Öffnet beim Klingeln das Live-Bild der Kamera im Vollbild, die Anzeigedauer ist einstellbar
 - Jeder Besuch zeigt Uhrzeit, Tag und das gespeicherte Kamerabild (Bilder benötigen die unten genannte Integration)
-- Ein Tipp auf ein Bild öffnet es im Vollbild. Ein weiterer Tipp, das X oder die Escape-Taste schließt es
-- Wischen nach links oder rechts blättert auf der Karte und im Vollbild durch frühere und spätere Besuche
-- Nach einer Minute ohne Bedienung steht wieder der neueste Besuch vorne
-- Wertet nur das Drücken als Klingeln, nicht das Loslassen
-- Das Uhrsymbol öffnet das Protokoll für den letzten Tag, die letzte Woche, den letzten Monat oder das letzte Jahr
-- Öffnet beim Klingeln das Live-Bild der Kamera im Vollbild
-- Die Anzeigedauer des Live-Bilds ist einstellbar
-- Vollständige Einrichtung im visuellen Karteneditor
+- Vollständig im visuellen Karteneditor einstellbar
+- Enthält nur eigenen Code: keine fremden Bibliotheken, Schriften oder Dateien
 
 ## Kamerabilder speichern
 
@@ -38,7 +40,7 @@ Damit bei jedem Klingeln ein Kamerabild gespeichert wird, installiere die Integr
 ### Manuell
 
 1. Kopiere `dist/doorbell-camera-card-by-lutarym.js` nach `/config/www/`.
-2. Öffne **Einstellungen > Dashboards > Ressourcen** und füge `/local/doorbell-camera-card-by-lutarym.js?v=1.1.0` als **JavaScript-Modul** hinzu.
+2. Öffne **Einstellungen > Dashboards > Ressourcen** und füge `/local/doorbell-camera-card-by-lutarym.js?v=1.2.0` als **JavaScript-Modul** hinzu.
 3. Lade den Browser neu.
 
 ## Aktualisieren
@@ -75,11 +77,11 @@ duration: 30
 - Ist die Kamera nicht verfügbar, zeigt das Vollbild eine Meldung statt des Bildes.
 - Die Klingelzeiten werden aus dem Verlauf von Home Assistant geladen, bis zu 365 Tage zurück.
 - Ohne die Integration stammen die Klingelzeiten aus dem Recorder. Er behält standardmäßig nur 10 Tage. Für einen ganzen Monat oder ein ganzes Jahr erhöhe `purge_keep_days` in der Recorder-Konfiguration.
-- Ist kein Bild gespeichert, erscheint der Besuch als Karte nur mit Uhrzeit und Tag.
+- Ist kein Bild gespeichert, erscheint der Besuch als Karte mit Glocke, Uhrzeit und Tag. Der Kreis bleibt räumlich.
+- Steht der Mauszeiger auf dem Kreis, dreht das Mausrad den Kreis, statt die Seite zu scrollen.
+- Ist auf dem Gerät reduzierte Bewegung eingestellt, bleibt der Kreis räumlich und drehbar, aber ohne Animation.
 - Die Karte hat immer einen dunklen Hintergrund, unabhängig vom Design in Home Assistant.
 
 ## Lizenz
 
 GNU General Public License v3.0 (GPL-3.0), siehe [LICENSE](../LICENSE).
-
-Die Karte enthält einen Ausschnitt der Schrift Sora unter der [SIL Open Font License 1.1](OFL-Sora.txt).

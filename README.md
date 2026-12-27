@@ -2,24 +2,26 @@
 
 **English** | [Deutsch](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.de.md) | [Français](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.fr.md) | [Español](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.es.md) | [日本語](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.ja.md)
 
-Version: 1.1.0
+Version: 1.2.0
 
 ![Doorbell Camera Card by Lutarym](docs/Doorbell.png)
 
-A Lovelace card for Home Assistant that shows when someone rang the doorbell, with the camera image of every visit, and opens the live camera image in fullscreen when someone rings.
+A Lovelace card for Home Assistant that shows when someone rang the doorbell, with the camera image of every visit on a 3D circle you can turn. When someone rings, it opens the live camera image in fullscreen.
 
 ## Features
 
-- Shows the last 5 visits as a "time tunnel": the newest in front, earlier ones behind it
-- Each visit shows the time, the day and the stored camera image (images require the integration below)
-- Tap an image to open it in fullscreen. Tap again, press the X or the Escape key to close it
-- Swipe left or right on the card or in fullscreen to browse through earlier and later visits
-- After one minute without input, the newest visit is in front again
-- Counts only the press as ringing, not the release
-- The clock icon opens the log with all presses of the last day, week, month or year
-- Opens the live camera image in fullscreen when the doorbell rings
-- The display duration of the live image is configurable
+- Shows the last 8 visits as cards on a real 3D circle, the newest in front
+- Turn the circle endlessly: drag with the mouse, swipe with a finger, use the mouse wheel, the arrow buttons or the arrow keys
+- Tap a card at the side or at the back to turn it to the front
+- Tap the front card to open its image in fullscreen. Tap again, press the X or the Escape key to close it
+- Swipe left or right in fullscreen to browse through earlier and later visits
+- Adapts to the width and height of the card, also in the sections view
+- After one minute without input, the newest visit turns back to the front
+- Tap the clock icon to open the log with all visits of the last day, week, month or year
+- Opens the live camera image in fullscreen when the doorbell rings, with configurable display time
+- Every visit shows the time, the day and the stored camera image (images require the integration below)
 - Full configuration in the visual card editor
+- Contains only its own code: no external libraries, fonts or files
 
 ## Snapshots
 
@@ -38,7 +40,7 @@ To store a camera snapshot of every press, install the integration [Event Snapsh
 ### Manual
 
 1. Copy `dist/doorbell-camera-card-by-lutarym.js` to `/config/www/`.
-2. Go to **Settings > Dashboards > Resources** and add `/local/doorbell-camera-card-by-lutarym.js?v=1.1.0` as **JavaScript module**.
+2. Go to **Settings > Dashboards > Resources** and add `/local/doorbell-camera-card-by-lutarym.js?v=1.2.0` as **JavaScript module**.
 3. Reload your browser.
 
 ## Update
@@ -75,11 +77,11 @@ duration: 30
 - If the camera is not available, the fullscreen view shows a message instead of the image.
 - Presses are loaded from the Home Assistant history of up to 365 days.
 - Without the integration, presses come from the recorder history. By default, the recorder keeps only 10 days. To see a full month or year, raise `purge_keep_days` in the recorder configuration.
-- Without a stored image, the visit appears as a card with time and day only.
+- Without a stored image, the visit appears as a card with a bell, time and day. The circle stays three-dimensional.
+- While the mouse pointer is over the circle, the mouse wheel turns the circle instead of scrolling the page.
+- If reduced motion is set on the device, the circle stays three-dimensional and can be turned, but without animation.
 - The card always has a dark background, regardless of the Home Assistant theme.
 
 ## License
 
 GNU General Public License v3.0 (GPL-3.0), see [LICENSE](LICENSE).
-
-The card contains an excerpt of the font Sora, licensed under the [SIL Open Font License 1.1](docs/OFL-Sora.txt).

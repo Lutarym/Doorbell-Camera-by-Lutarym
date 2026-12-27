@@ -2,24 +2,26 @@
 
 [English](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/README.md) | [Deutsch](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.de.md) | [Français](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.fr.md) | **Español** | [日本語](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.ja.md)
 
-Versión: 1.1.0
+Versión: 1.2.0
 
 ![Doorbell Camera Card by Lutarym](Doorbell.png)
 
-Una tarjeta Lovelace para Home Assistant que muestra cuándo han llamado al timbre, con la imagen de la cámara de cada visita. Cuando alguien llama, abre la imagen en directo de la cámara a pantalla completa.
+Una tarjeta Lovelace para Home Assistant que muestra cuándo han llamado al timbre, con la imagen de la cámara de cada visita en un círculo 3D que se puede girar. Cuando alguien llama, abre la imagen en directo de la cámara a pantalla completa.
 
 ## Funciones
 
-- Muestra las últimas 5 visitas como un «túnel del tiempo»: la más reciente delante y las anteriores detrás
+- Muestra las últimas 8 visitas como tarjetas en un auténtico círculo 3D, con la más reciente delante
+- El círculo gira sin fin: arrastrando con el ratón, deslizando con el dedo, con la rueda del ratón, los botones de flecha o las teclas de flecha
+- Al tocar una tarjeta lateral o trasera, esta gira hacia delante
+- Al tocar la tarjeta delantera se abre su imagen a pantalla completa. Se cierra al tocarla de nuevo, con la X o con la tecla Escape
+- A pantalla completa, desliza a la izquierda o a la derecha para ver visitas anteriores y posteriores
+- Se adapta al ancho y al alto de la tarjeta, también en la vista de secciones
+- Tras un minuto sin uso, la visita más reciente vuelve a quedar delante
+- Al tocar el icono del reloj se abre el historial con todas las visitas del último día, semana, mes o año
+- Abre la imagen en directo de la cámara a pantalla completa cuando suena el timbre, con duración configurable
 - Cada visita muestra la hora, el día y la imagen guardada de la cámara (las imágenes requieren la integración indicada abajo)
-- Al tocar una imagen se abre a pantalla completa. Se cierra al tocarla de nuevo, con la X o con la tecla Escape
-- Desliza a la izquierda o a la derecha, en la tarjeta o a pantalla completa, para recorrer las visitas
-- Tras un minuto sin uso, la visita más reciente vuelve a estar delante
-- Solo cuenta como llamada la pulsación, no cuando se suelta el botón
-- El icono del reloj abre el historial del último día, semana, mes o año
-- Abre la imagen en directo de la cámara a pantalla completa cuando suena el timbre
-- La duración de la imagen en directo es configurable
 - Configuración completa en el editor visual de tarjetas
+- Contiene solo código propio: sin bibliotecas, fuentes ni archivos externos
 
 ## Fotos
 
@@ -38,7 +40,7 @@ Para guardar una foto de la cámara en cada llamada, instala la integración [Ev
 ### Instalación manual
 
 1. Copia `dist/doorbell-camera-card-by-lutarym.js` en `/config/www/`.
-2. Ve a **Configuración > Paneles de control > Recursos** y añade `/local/doorbell-camera-card-by-lutarym.js?v=1.1.0` como **Módulo JavaScript**.
+2. Ve a **Configuración > Paneles de control > Recursos** y añade `/local/doorbell-camera-card-by-lutarym.js?v=1.2.0` como **Módulo JavaScript**.
 3. Recarga el navegador.
 
 ## Actualización
@@ -75,11 +77,11 @@ duration: 30
 - Si la cámara no está disponible, la pantalla completa muestra un mensaje en lugar de la imagen.
 - Las llamadas se cargan del historial de Home Assistant, hasta 365 días atrás.
 - Sin la integración, los datos proceden del recorder, que por defecto solo conserva 10 días. Para ver un mes o un año completo, aumenta `purge_keep_days` en la configuración del recorder.
-- Si no hay imagen guardada, la visita aparece como una tarjeta solo con la hora y el día.
+- Si no hay imagen guardada, la visita aparece como una tarjeta con una campana, la hora y el día. El círculo sigue siendo tridimensional.
+- Con el puntero sobre el círculo, la rueda del ratón gira el círculo en lugar de desplazar la página.
+- Si el dispositivo tiene activado el movimiento reducido, el círculo sigue siendo tridimensional y se puede girar, pero sin animación.
 - La tarjeta siempre tiene un fondo oscuro, sea cual sea el tema de Home Assistant.
 
 ## Licencia
 
 GNU General Public License v3.0 (GPL-3.0), consulta [LICENSE](../LICENSE).
-
-La tarjeta contiene un extracto de la fuente Sora, con licencia [SIL Open Font License 1.1](OFL-Sora.txt).

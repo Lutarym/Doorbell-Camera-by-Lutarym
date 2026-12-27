@@ -1,15 +1,19 @@
 /* Doorbell Camera Card by Lutarym für Home Assistant
- * Version 1.1.0
- * Zeigt die letzten Besuche als "Zeittunnel": der neueste vorne, frühere dahinter.
- * Antippen öffnet das gespeicherte Bild im Vollbild, waagrecht wischen blättert.
+ * Version 1.2.0
+ * Zeigt die letzten Besuche als räumlichen Kreis aus Karten mit Kamerabild und Uhrzeit.
+ * Ziehen, Wischen oder Mausrad dreht den Kreis, Antippen der vorderen Karte öffnet das Vollbild.
  * Bei einem Klingeln erscheint das Kamerabild im Vollbild.
  * Mit der Integration "Event Snapshot Recorder by Lutarym" werden zusätzlich
  * Kamerabilder gespeichert und auf den Karten angezeigt.
+ *
+ * Copyright (C) 2026 Lutarym
+ * Lizenz: GNU General Public License v3.0 (GPL-3.0), siehe Datei LICENSE oder
+ * https://www.gnu.org/licenses/gpl-3.0.html
  */
 
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const HISTORY_DAYS = 365;
-const MAX_ENTRIES = 5;
+const MAX_ENTRIES = 8;
 const PERIODS = [
   { key: "day", label: "1 Tag", days: 1 },
   { key: "week", label: "1 Woche", days: 7 },
@@ -46,8 +50,8 @@ function isPressType(type, types) {
   return possible.includes(type);
 }
 
-const STAGE_MAX = 560;
 const SWIPE_PX = 45;
+const DRAG_PX = 6;
 const BACK_MS = 60000;
 
 const svg = (path) =>
@@ -58,56 +62,62 @@ const ICON_LEFT = svg('<path d="M15 5l-7 7 7 7"/>');
 const ICON_RIGHT = svg('<path d="M9 5l7 7-7 7"/>');
 const ICON_BELL = svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>');
 
-// Schrift "Sora" (Ausschnitt), Copyright 2019 The Sora Project Authors,
-// SIL Open Font License 1.1, siehe docs/OFL-Sora.txt
-const FONT_NAME = "Lutarym Doorbell Sora";
-const FONT_DATA =
-  "d09GMgABAAAAACkAABAAAAAAV0QAACifAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGoFQG7B6HCoGYD9TVEFUHACDOhEICuYY0zABNgIkA4ZsC4M4AAQgBYMeByAMBxsMS0UHYtg4gBm4PPdIhLBxIAhiwyhKF2d58v8pgY4hFvQpcJ0iODg4oXC3NTMZovhXtDjtgita5Wr38UyloE6+hZMyGSJjoTbUz356vEheLFfkRgfvuW/XsMeoMbGjrQ5HaOyTXB4iuXjfzN7t3RfQAUpciqxSClVqgGXcAt7h+W32MHJWokJLVH1SEAsQlSgRRSwUY+1tuurrbbeq225dd+2udNde5C5rErdMSo0WeTOTuWPHiOgPfnv3/kyoiTbeeBMkSYlGEiWc96E4zDuTz/kmGQqauMj4wJCPeG45vjrnItJuAwgoAAIB5lZ2M0NKojH9OvqQ802/EuUvYMlHLj34G7s/2GDAiBRD1hQsyVasQWdtrr8C+B+cV1IedIn/p6quOJ2oUkmXWoatrSlIqauX5fAB8IA7glR9Jsgn02QaKbqQlPRi0hWUbFOwlNYmaU1tE5VKuTOltMkeU/rkzVvGtmVYtihbprwM8xYequU3u+9CJCp0a9R4t3e5/0BWWyjkyF+oLry5oLZOEeH/3xu/8040uieh4cBS/GXbJxpZgWaWpBy4BWX+xGeFKUlnLrYQjvCrn/3Nf7MmXeNWCPKQICIiIiE3Prvu9zMLLqY2bCwORRiKgiXt3v+9CAEYDICEBHv8p5gsA0yWQjDFqsEg1IIhooChYYHh4IDhEYORk4NRUoJRU4PR04Np0AimQweYkAiYYcNgFlsMZqke0Ap9oCmDoI0mQVvMgLZZAu22DTrpCnTGHeiaN6CX/QE9wAO9RQSaJQbBAANhsSRt3b73ULmnHX3eGXKlALQmAHHq8eecIQMQgJAiSYYkWQPHg3kEBZyTI/E2e4DzQrw8rSTibcmv+FFhFU0xlnYr6BF2X1F2lH3lXMcGC7d3b3Rf7n5Q+22/tYLO/0F9goruT8v1r9WdFRQeWidXVtVXS03UDf07dVEFQEYsAAzSYPq++k8vtze9/4xF9/RP9q+NNPZfT/i+LVU/DdA/kkTTbAaGDvFnxYBJqhVDESsjp8SKEncY8NTZawFLF8b6tkgrJ8kiE2VNLaaPxrARWhNTq7fYEoGmXgdbswmJ+FTobpjwsSPGPh6Pd9CRBEddSYp7yXCO15ku1SzXvJXtZXZz1yslQ7z1n45qZwtogPOt8XcHYT07YO7h1YoB+wERBhQGRyCDKqDJtMopzYEWbTp06dFn+GvGNRMUayQbBDs4e4VjwIkzdx48eQuIUBzhEVmIGknvSK0zD/kKFCpSqu7+1lJHq7PRJd169I1BuBHLSczEXGHegkVLtmzXfRyH7zjKOq1nCBedS/Iqrnet58yLevyo/TS//Pan/v0QvyS2c+8n+Ry6tGDV32ylMsVty1eSkeWTwIg79yd1hHx9xzlcsPQv4wTA78q/J5QdeIyYPhxB7/mIPliOISgMjkD+msmMdcBmz/Y/dgv2ah12ImGi2qRfpMLkyVegUJFSdaMD05yZt2DRki3bcfiL06fOAD9Mb+D+fu9K/S0R7CfEMKAwOAKZFElDplWOaFa0aNOhS48+w2pcMEGwZdih2ROOJ06cufPgyVtAhEKFR+Q/ompiLul7qT7zkK9AoSKl6u5vzXQsdSa6pFuPvjGIMGImc4aY+8e8BYuWbNle34nsQx1+72jjND4P+qmrxN3aQ+7F0r/xI/NTfvntT/v3M/96vJYfEfSERN/E8bznmuyvkwKd4FHyHYkRojPJLGegyzLuQemiPgoEZTNp7ocwKIzJ8GWWtht2J/b6EROErTzvU39E6usXodeIEtoKt2l/tuNwm/nX4EFASLRA1t2KCoocnfJ9mZtABMWbgfQVSq3vyYJpDEFhcARyMfnhea1hc2Ubspuw536H1ODgX4mnlp8TlIRE5wrC6sel7qegkhIdo8Pai5oO5iBZOG4GjkBWZjWqe2gFqxobB5cEySF1JU3K5MiG8okKVWrUU4PUzKSWpbbRoUuPfhqQhjCqxv8zecjUD7OvmIsFS1ZR1nrH2LS2+4Xd9rBvHfalyH0tSqo8+QoUKlK6qVi/ZzY6p3WZbj36Rj9p0xjJSczE3GbzFixasmXbaV7l7r8D6NWbix+xn/jltz/xL8Ab/IFgJkwRP4tb0PlkeWJoby9T0qd8nb93fvHLMr+L3veLtBMAgerz2dh2RvUKLTI0adGmQ5cefYZpPF5NPmL2N3NYsGS1bv0Zm6/ZItk9Y682EEvkWpRUefIVKFSkVF2259t+fgawzJm3YNGSLdtO27vAmw+8HT9mfuKX3/7EvwSv8tEEuIQ+RZznPIijg6nTLpGTPf39vbyR+B8J2SagwP7S/zKiAezeNLijuAda8k4zC/tc3/AE/xjoVgEq8GVB6rOyzP1mEEmaD3fcHHtWqU7fjCLNMNYWynv7yOEQ5S1mCDtc+U+Dq9KHTaMrGCCusTt21ONXy88UNLZ4lOiN90ScRqAMqTTgtxNk3b70w/hsGdsnVTXp2TrqppHQgMDxx36qCHou2s+U44y2+vLSa9NvpZ0qBQLxPk8HfqFtDSVqX+8uuqBu54fOQfAk8chJDHqQbrs2ZGjS8201YCjal7VgDPyrTtFaPtDN8zDtZgBqz3Wqzq0vOgzQ126G7P3U2iuabRnbDRaolS3mVOhOVIyId2Af8sDkxQWq1T4XFp+IBrr3w0PLqph4Dyj0ZHX546tx9ifDNldkn5E4yG5EpJ9eIvo4/J0fXv8IrQaqgMb80HVKAzW1Df4OzYEh+9WcAmdawOtBG1qI5U69DQ/LYqHSeFx5AHuDRA51mU3mmP3u6l0Qdd9DXTOgAzEzi0BDbrK2HpEbf720a0mmSnUzaAClMTVGtadLJB1AtncLsOx00LPgHCV4Q4RMLTUMMrZLfiL5mxZ4ormJ69VpAeVOFwCDGjH6NCrLmfFZ6SZrlwXzR2sOqCkwpBJoptul0Bha6Efui3zaLVObg19YrLacUnsCBm3MDrl3fJT9D+IqVMFt9fMJ48vMWJbli/uVdsltgzVQM+T7rgCRnyllY7SyH30eQKW0sO0VUSI3eri7JGb/ARdu/EqmeUB/PsviuJ2ChQkNkOWjJleLGktU2TIc/Il5U6M/+Qq81eNSydILrcyXmz963/LQWTf8MVdY4UbUT8tsSh73T7ToWS80A0Y4o+UfoZ1NCsc7aYxHU2x3yahVn4Dpan+3B3r5QodCQI6KmyKrMiGmoBCZIP2SS25avK1uSyL32w0dbQzJDfZ7mYuGPG3bNzrJQW7BfhEJDaYQMFqxQnDViqBQlKJhQeMQqyWnRKemxqJnwFanDpeFBU+DRnytnIQ6dBALiZDo00dpwgSVxSZ5W2FQoDVGhNpoUpgtZoTbZkmE3XbE2mdPgoMOJTpxrN/vnEqai05X5tMf2WaIFJg96jJJZGBrqqQ6WYZUme84WbLlylEgyeIdEKpAqqYIATwS5chko2QxHkoLKMFta/HwlRK0FYTEMsnJpCCZkkxqMunJZBgpyBV5zlN+AIqTMh25AD8nGy14QJYlV6XfuftKYJtC2/RgoVtQpkwZNWqu5OclHScZKhgXktIMMHAJJddQdT1RvEVMHtKbpOEv5Sa7mp0F2C/wA/VMrpz8vRxKrWRERMkYb3Od5yrnuzDT09DpSp966cwHC9TnAiJYQAXnteAfBT0KMH1kGQZmIcWWuDoujStGMMLlEcWyGMFIb+TfCPoeM1XtPziLmJKOwiG6WAkjmI0VsRqW5sxqVXRVdUPunw/nxCOUl9Pnl6CTO+MXGJC3pAOw5+ODiSOwokBEBYD/fOUQrtHwf3nr/xzovCKCYqYcm3PbT5cMBiajp2W0avG88MSTzgtgJDAEWuFzpcQj/0OuUsAkWeT/Nky3cxsIaW4AnlXmhFnZDvDyvD37/ByWZIlDz/5b9sU7Vfpd8KjYZonOGVJi3DH+YDJlWSBHkWIlSsFVqVYDAYWAiISMgoaNg4tHwMKonsYbGggZNOgQ0mfYYkv1GzBoxKQ5O05dufPGD//w8AmIhTAxg2xSzuaKFO+KcFa6Nju1WO2Fa6PSHPHdRy7W23Uk2rM2tXrGqg/O4ZKlyJAqXZJsBXLlyVepTLkKhZBw0DBqYW2gh4WOgYmPaoSSiJienJpCo4hOYV1W6NKtR6ktlsxbsG1Rlt3++OmX34TeEoFgLcMAfAIQjwGRwJCjgJEfAHRGAvkoAFJaO0G4J7SktZ0l9dE2lEKSwu2+nKm0AFF4aK8UwZvC0HYGO6mirgADLhma9slAlEepgAmlSQJTlEK/1WQKSD+qRoyFSaYscMmi9EHlgYoD4u2oVAlFg9oOYkJXbVFNpAWUGqNaaYCFJEGvKC5W/ELJUs2WxSIDX0bieakAf8zg8weXj+y3zbAhr2aEUZtEj8iZpr5r9rDTDtLEf5IipzLJPyd1oEeqnEnSkXgFQrt0wSb9Rlsv2kVE1+eW1YcOeQowy7Ium50vz81ydIpgoBsQkTYWpdKcFtqSFMSu3fhTR4009xB0RdCZOqVmXerE0nvSOs8ybcC8AbqxpUxdHA8tFCgEywiMLOTjS+qWQxkapHS1rM1bG2g0gT4nkvLhCWPUvg2hGcWb00ukSX//EYXnr+Q+2SvuVKm/IvveJzCnP5zh13L6zC/ZY076jaH4WzzDuFKKvEg3lAelVms7GAFtjnjvpESnKgYBInrHUaODOMAA0TnBCrwz2IVTKCndrVbqUG1qOqiXRcwIiU/xu4cS9+wLNGDUgMGNMtYzhE7AMBOzGHXv6J3YZgUaLBvbO3p/Rxwpb8sE7p0UIAMKNrUHMaJKcOHNGirZLQEUSiolzM+YyJMCb6RSayAtW276XK6/E1CAnNXIHckKdw5gGYsqZITlkLid/XMGpSiZg1llyIMJ1vWOne4P+9SspoRJYM7AtE0Pv0Qx4DqaMOS4I1X3mT8moIDlVw8mGh/GF/oPOrRZnulfJEiygz5RnN8MHX/y+etbqLbSWlLh3/8NQHhg4c8O29oZNDqR42Beiq2HbGMDoUIda19jFh9OtHsPGHzn12gkLeZa/fCWp3QGg6cyEg4oSRBZehxV2fT8Kxnvp878P1Acn31g8uj5v9YZtlqRjpUyzQJjTWi1ZmOmIRkNvYy7Eh3ev4w3XRwJDKegnvN2d1qQMKUfSbiJk40sDdXnS7ZQ9i10T9KAxIejoguoQktoG70D23VbtLkHUmORcDGuFZfqSarTMY3ck9IVeGPCoB2ambhw8tmWUGiwHHcvBIP3zRQJmdeD97mRJr8x6bKRFuQlvFGnEGNauqFvVcDUa5Ah9FLt7FtoMaLafhysTaLH6N5+oLnW0RsHy+GsFy1o81EQyfvipB6UQxklVm6sjsWiOUNnVZv5raIva1ZrWuJmIS+UW2qUUHj2IJjVshasjK1YOYNiqTO7xAS65hWu4SV5llNDeeiHl2UZpzmKKZ3sZK1GqjNibeM8FY/382cmn89um9rFeDqM3FNr9tcgDA9N/xITpQDGkidhzfJAE/vLf9+c89PGmoVJHZvVMxnJAjvfunCmsx5+NELxdyOCXnrmDxglSUC5heGIK97qZLlOV/feAlmyACPdQQp2xybUV2TfDL4H0sJ2vlkDx4Y9kGfbmJLbM7sRfK4F2+V8mRDf4FR7/JqS3CTFNVf1aasM/MRqPRI20DuVYbmKuJIrrMtnDVso0vAxTIpMZBiQGSLtenlbkAmhu72BOGrMeQd1dmUDdwmMJAiH1mzBrHTBEsKO4s3FSzJ9/xiLcvqJ+UcG3f/7L5Xq+Q4T4QA/NFmoltpTej1gZgH8I6psrYrqTLWKPeF0/G+At5mV3JFa+18xR58C/nzhwLPu8BLI6lYLQap03lb7DypQpJTWAhdEB3al7+iTxxyjtVKzeNkKj1HwyKuPdBPqrS53on3QiGHgiEFGOwm3urCV8tnqhPi36N+ztnUrijbs0W6wPtbRWgL6XsMRAYOWSKySA7IKVrqWvdEKN6IFuUGv9hpWff0v/HMW65WyK9RSpTK8Ek6pcArjPsirzJy91UAbzvjKdUDKMmcoDXxLv+K3HvUJFT/E4NCJ4s5ptqL0mVoOr5sXOpxOZe7SY6nR5xn3v++vr4aZqe8OT53+m37v/fZq3y3e8v/NafYfFwW0Dk3/i6YeOQ6o/k+HJqu0xtvp5HW2etlWuy1hbPJBEeYwd8/k744T8oPX3TCPMnxpEHThba/QeS/otnDGxZuaD4EiL/97UtpfwNr8laYPaLbtP1uxVZywrpFH4coie4pt9tIsl2j7fqDR9FVnDu27znOu3PbkxezVpw/u3Re4CG/ZcW685sIZ9FLN+dNN9+jVoc1kf6nkW1OI7O3njgBglpwNS2/mmvcfVswuEUXhdq8HNO/ZA4AeupBZ3Lv4YEoWjEQALA8cJ6WzRpD10pjj9iTC7VLPkfO02W3lzuyWbHu2A9668RPCq88eh29wLDTsAlmOn+4cBMfQClKJkHOHMGLpVkWjm25pf2Hy/4v79NmJz6fTRnkfTlNfwXWy8J0gHTn7Yuc+/P+Dks8I4Zyu4s/mhudKwvawTRYWh0WssCUMbiUHrvMOc7hP8K/XndZH0fJ6KFfBc/bQGsvnR+aLHKZ9wjoGs064L7B9bDzkydXI6nuRerCnILBGY+sjLJOWqonLbd2rlG7/eqh5Ir15dERkdOKEYidRbKjxiQUaQaWmdqLUMWJbYB3LrGtatNEIbifH9kvdeDWEdvHF6A612o2V7o897d8k9gbpizWlCvoSb2iTzA+bT8wD39zIXHHYFm6RhUVhIStsDgPfXGKuSBSmh2m8sCwMjhU4V4u8naxpcylEX97etUJq79iotU+kNYy1SAxOPI/nwMu1KJ9Ug+1Ua11YYf2w4kHN0Et9Bxjqp4yLa1yrXcAwl5hzK7mU1/10Nwi4wqC2wBSXKOOO6hGKymyUSYmqnkisdoRFDkl+Who5FAHciuYu3eQ0wZUGDV0L3ZO1Cxd3Q91NEbvv/ii4/fKeufrY8/eFky8J34hdbH+rcQDFfGxg7s7H4wcnCvzrNB39lGWSUhVtuatnndLjWat09/jXpCqVUJe196/XeHslbrLahPbyRRifyugmSiQqRm1E+0R8tFdtcpNBOx/zQBmZbu2vcIB5bj/q2sH4FKUgkig0z9jRtaptQqSIGPMNiu7ml3fbd48+THwIhG+KbDU0i9YTiyLUiJHATzek/z35Pkx8qP9CMfXI499/a66QZ3KIhJwH5CvhY83jLHXQmm/VBMeYzaC5wLVMoo5ohhFwE14prkPp0CQdR5eqTwukj/S0ahT+uMBijQsUId0w8sufWYyPf0XgElt0qXWpfRyZXabRdy4Tgh8nE5P1sQgxAm4vi2ygnXjPgPjwJG1DeNI+IpSFtbmQrGtEaP9iWVj/XU0VBKfqtKs7ziSuCcgtTTSptJFKbhFeS5zpgFZP1YGMH8Xjb0ydHvj1+lTi41kwd2W2Zeeq/dEvlkQjOy79vP9SbFP0nejddauGD8+C3PTHYD/mrjiaVnQ8belv4fycpSvvahVdQ4NHFR9fnTgdI0WMB2Lxmas7KuhxOuCNHvqr9DRlh79i9PBfFQuWHAuAJ3cVnWGx2VVqmCJpabBBtbSysZvIcdY1ZOeI7QS6hS/imYI43UrzKu4AkdjHRQxD+W/rKXUWAgg47o/F7oOihQcmNx8AWwv4DfDreMVzSD3P7KgVSxwEupkvBpgwSCD2p6zk5a9lo2VWKWH/nS2paPQTqK0m8xMCb0hksg2YhAmIetjckc5DmZUEJltDRTcKeagmLU0g0FH7ovtU1iAZlGGFb7D1JcpaBdPWQ7Wh69PmA8y3Thap2UwiHnoqsHC80BIXK0LyXIM19iFP38SwMMlRCEFRBfT8zf3hEPVZW2xURNzpzHUCCfe5naue2+kdM5WPm4D3c6xzZnVp6XcBI+AQoFNIbNvM6rKS/5pMGAJ0A7w7sL0ntL2HaVvMwy7m3lMWXHCwDpqZLbHGj/OmTlgPmh2sggt+kDf1cVkj4P4cPaddudR4OtajO/PYikuGwcAJwVSf+bkeB3fKY1ExoVqcniGpSdJy3S00rswr4Yc1+RpB0CeUCuwMrjNJgbjiZFSCq4UoFqJd6ZRORm1ryPXuHZLuKH+LYzR48qwvgfztjuf2b1wH7hpWQS8nO17BEm4hlBQqUrMXLC1QhYSiaJK5/NOOuXgYrUhqkfT6uTJhO1FlRPtFxSKMX1PnJtcHmAY6oZkvIDbqqUyKqZZq5JLZNL0JB74V58zr+/V5gpV3tzp3A/Fpe8TjOopwI3uQbsQhV8RtL3OXEZ6h7een/0r9QvCPUJ8llLlB8PSV/isM9153VpN7G6nBypbJzslQ9UTnBJAXQCGayor0sQu5KJ+6PkDTQD1spUvW366RSjhqOqqRx0E2aehc4hEGfSBJoXbFOGDkr5KWm6YHUFHNTF6uB04e03nezpPqGHSaTgbqQMnWBxHzw0WopLzcq3DKQrOnNE9uYjLoJiWQ+aEAWa1HtjGK2ag2tT5A1GgiVJUt1hfR84RMLRFr5DAxJg2JI64TtvWZIWcvPe7fFNwUgMpnCALd96cj972GDVnGDaBoyYE1yw5Em2MFjTEQ29WG8RR4saCzvzHON7ZheziFPFyPqTXOtVqHuHUU38Mr5HQaTG2JQlauuU8vHdEapMN9WrNFTsmwQRuJj6fBLDFy0I3EHCrWamIJVXadbM3nx9HXspHJUSRua1Acvc0I6teawnKun5vP4/rDcpOpszh5+VzS5KUJNZpwlwbSVIfDO3EvZYxN2vBQj/D1BiJxw18E/DcbcrZ3toSVg080wC0QuYhaE84vLhJhA2qTiySS+TiSnqSm4Wh8ruPryiSbIhbk4ANUfS2ljkNmU3UGHIVppBGbBEJSk4kCrm9g1lGIRiqVaKgjyjZSSAbvJBlNiZbakxj0ydrqpEZjTgIJwfWOCz87PjI+vG1iZAJAwDkmkId1UeR/BoKsqUFJo+iFurRbvox40KWUtPbRzfUxjjioi6Lm3mRR5/JraqdP3y7PfKzLpVB1jLGmF28KbkrbTJryAWgxtqS6ugSLTZ2eLhWkbK7FQjU1EPYiP1AUaDvpSgvSxyniFtK8hgBNbR80CRNa+gf163/noSxKEosD0VFNwjnarGMIBIIMgxo+O1VhwwQP8msoSO3mjuyHf12sVWrsA1RI109V25W1h//6Jju6GamlaCD/BK/Bz9LVjBOJXToE21UgWrW2qBDTKzdw+HwjWyYzcnh8pQHJqOst15uXlxMB6Av1EZLagOpgFkGSgSGoSdJay9W6skEIs3DC/TEdseVU26lJRGxlq/TUqkqXcPNogyfI0xOwJjYbbzIQuByPcAj7f5S2i+s+/fIMaJv/LfHb0vn+NSuBn9bms7k1HQ0oCCU5fdFuswNZQcuwWtqnHCThFGocjabB4dRkMlatIdCxUCWvF7t6c9Chrsh+97UmvKipTy3ukeXIpL0jECDtmsLdsMmyntj0StqLuzJ6MwDc2L7zdx159YOmvw3LTahmFJgoWXy5ffFlgJnBm1OL/RxrGkbbjMEbJeEaXZJZ1OXhygRtRKUJ4xMUCbFetd5VK1QFBMIozLLpy9SHPlliBd/Ao+jxJD2byKJodBgSw0AhWHl8olVPAl3ZFcVYHxZbpFCoOQS6GssgOCvQR+srq2KX0Zif1hD+r/t5ML4skqLxcFgOPptqtpMULNsgR+xSKMWubtbmy06nE/T6e+8vst8HGQ+K1hxYMXwAGCK+i+vcootrfRc3Ng821jSC5/DLbplMvVg//Yb89AywzcWPl1sJA80SZarbszjBjmtEKhVXCJlkfCD6NDQZAn3wOPzmNectp2UPFldTjcfi8NU1uK7jAi+HmPgEjt1P0BGaHBh92hrnzbzjkFD6mZSAl6/+1fwtYmI21ZRq/WcuPgfa54bnLi12XnYCSY7r+5J28K0a2OAdX2ZbCdFGoSxVPpMmxYq0EqNNLc4mITE/O64Ri5QcnlwjlQ/vSIgUnzXY0kRuAoa783G9QKrgYmN/1iriGwrZhbwgj6GoQao4ufULGkg9Vr40BaWsvE8uRl7NUqFHwatRjWbjBi2g2LB1i0IBWghfFCJF7QJlasC7cJQT1wjkj3mEkFYsBwv7ZgOTsFbwJx+9F9XUSP11O37QWKDrphnMOB+3mIv3Gy3dVAiKUE0WL52SDumSRD5tkG9mEJo4XGJTPYHHMzNMLofgT1Rwc9vz9/IK50Dvf431ndajm0CZJ1qQqH4akfsxqsEJ27WzQGbEYJS0z+5nCowyAXGzsZxhFluq3isv+wZe+DI9e1r4H/iiUWbj0OysPC7dZudIJPZlARs3j0Wx/5qStlZPMGqQyvGqqnElEiGfAHrehUnHxcmTWMP/pC135zu+yk9plkaDXKmog6Q2of2iIiEmoDZ1kEXiIFMZTbaTDYFdlUwDjdDM5xOa9DTWdvtlubfC43KasutcrR6fvXbFBwUfGD8IfQC+Pk0xryUe7e4mHzKvKn9MpGzeQNnj8xP2NW+WQeCvvFlP/uxmi0jPRts4lXxMi4EhEOoZmBZ+JQdt07FF9cQxhXqaQJhWKcb/OyQyZEvYixiZAoGBKYWZerbQQuyWq0fJ65ZPAOXaqbXgl+Bnoc+qb7jecQEdp22mrXzrZTe4XH6i/T2Br++G8RCsURL182RCF1ldhw2IikRYH2RyE0WaoFDUC7NUfNExX1S9kVSSWc5mAf8LMlLBjU/OmJUyiIV7qwdL3PgHtk/K6+yRW/WdAoFHskAkcEV5FvARbHrxJytXrQTWK/BOeEJ+lh+nDAUHAkWd2Dqr1VQDGk9pIwydFeNl5rOxHn19Fw2Cumj6eqyHnc/EeHXWCANiQyGZIKxQaUJIAkGkblQp/GuUkRp5St6wfVjXNvyJV9BSda+88m5Vi9Ai0fDYbFtRAoZaOQoFi9XC4VYZpopXy8tfrSi/zAfG/hWo5DSaSiYAybaRj8HfKy15D86XuKT0PZCXF020JVl7qjeqBH+jaj6JaxozPPUaHtfgqpV54s2whu6aVi5Lh6hafEvjzIxY9RyhOUQC1Y6eRHtSc0/+ZiUzgalwvyMS6SpvG0g0IqSh7OigM/7thSO2qiqcJHX58pLaxt5AReqTipz38dV+ZXlbfoQ4K6QwWMZWksgda4HVRXJLWYx7NVU+RalRpC+/I6LSiFoLE2xAd48t8f/fV931Eexd37vAXWSN8pSe6oVa2okT5w/iTyUHkj4l2IMy0ohNAFcBsygUYmnMUSk/qjdK+xNyW4AN4dEqChWlUuGYdBOKpGIRUWptLehe8EA/oK8S4Hwa0obAyDcj00uWls1sRvvQp2bkOVoEBuJ/eqb92/bPRNYD1grROfc5gOH54j7ASlW3YWh20+8xGOllojM0ct+esIOWu7vjY/PJ9eKInysXOgkKIyogKZFg/GpDB0EoDTIVPcvLGdwFFxiX8QTEhqNsKV7TNSMMoBU0xWWSiGJQatFpqAqkhCg112lqXssW+JLPbrQEX1n9aNeQUrIf3jggkvplOVJp56AMnP9F32wQOiosSJSqopKJKji4kqheVK/bXw+3PO3ve3AqV9eiFKUJmvXg0Ri8fv5RSanm9ULLT18hK10P/vcjzUcFlh//ovxTmKp1SbTyyrfeKKqb78GfVMjKvikzReaf24FuGbVS8bN9qSiVo+JKIa1SodXKh5S8SEze3Nwr44WkuVZnTyN2maj/LYRl9qkQIP9Xj+9PVldNX64oz0dU58MdEotRr6/X8dMpOdvV8BJETonpKzPIzXMHxxKCTWACT6ORBOAdnxf+97SRLwcbHZAD3D5eOXawssm93N2wuXJgRyWAhTM2jmV4xlOp3alT7ph769Yrc11lhTuJVQsru5dXgrKzVZzDhUuGb+bFbiZ256Kv1SxZPcOZnAHimc5WxJUX1j3F7j9Y/7sAsiGkLR+4h9wbz+SOHMsF3zHmDkwcbef7O3e1D710YB1D26tV7dCV6kq2fxgKsKNllnzi56Xta5vXmyv6CtkOhgua4gK9F7VEzw8odk25I90r3MpdAb4eFRbwDgmaerzOZeu2ti9xu3UaNq9vWz7bQ+aCAXpk4UPEDqfFXnfEY86ITwcYd8k4a3RLmnBOSOZvGFA5XjbFXqtcY6/4gt519RbDpeNl9+odXyLeX9fYlQehpzqZBspibi8idvhG7PWPeMx3xt1tg8aEtQ4avumg4TcdNHzb4I3iZCwMSX1UI5X9scmVotfxPNEHjFqmjn/B3kGrO8/ADnVZBLzA49FhARpqiPc0u1F58yg/iM88CMQJ2IMDwYBXEBwcHfQuDomlAWK71WKP9c5RuwJ28HuBSRtdg6w8BLSQZjQ41yKqa5GfM4aZqCqzXvhofowTOXd9vf0q4vluGv0bnjFea26SjK9jm32hT+Uc2pjSc8c2MLaZwOWObZbt8R77AdAFAnoqPk88WRvndT+fLD6Y40D2fA+zuO44Ce2wLw7Z9UN6D9exUhL+AjDX84VU/AV3i/NEg/A2vJtCpbHqluCbpJ71ItBCFcYvb5X6G0DEdivEHqtGj3oavzVeau6Pq/I8QLx9XF7Ox6us1y/3fPEnf41Ip+KLEaglS3T7tcA4ID8vl4rdccwxO9whNv/lv/m9LCAnZbIU3/GyovT+6Tf5odSKOLKxJaBT0KIdlu3SUsCno+xP7vAeFRpZWrvjmPOQmIq8nA18xyHGBvJKljfcT/mj0LaCPM4DsEujGAoYKgV5xhhLBtaMyldiLDXXJdVpiZRNCXgzPwN5VThK2l1SmReRcjx7Z49SUWjgS6uHatwmHxSuCojLYqc29HY6Sm2LY565IdTKmkDMLrT2HlqLPkpfWdLaH/DZyJs16m5azgPyziDnF8z3V535vTggV5QUSTScpfjSsI7V+7oI8gCUkLtkj2+HR/nwUuS0Z2Qlg9KrvqYNeRQzcpKGXI3BnCM/l7n8zIE3up6I1kQ8EIfH01aRPRlFybgfi9ZsBV8atjW33S2CN5cGBkhg6eclk8qGSX5bk8uXAJ9cOi+8e/k3Ze+37v/WmdfZDaiSAATwPV/9uIRwFnxYd0/9yXFp7b/kz+uItvvj4kdknWqcdRTz1Sb1zKIyTFfkBEw4CgEJHZXtE/RN8qe5lG6vjiCcfhCH83x5cVo6TWnsndGVD7GoU0UTd1iguRyyr5G7VIH3Ok7egX1c9jZ2hRBDodgB1noubQevUG0PZSLN/0ZXgHoJkMJwZ8QlKi8uNJVFOEJkFGIsPFIPBlSE4gJAhpUWysQYSGkW97XsjJ30e2ZwJinpufqBpF3DErvjkzCOsZXMa5k7bmQRukZInlDVYdzxduNsogJJZtfd/dzREuoyMWNVUGbSY62faVJc/uIcKRRUtveMj/rkn6MB8pBckKBkPBYmPa9EBoUT3Sf97MCV4QMg72LeP8leod19LI5DZD/9pKs+LglKKLtkN428RocGfq/UCVlxBcXmnHIUhIdcKRfw0UO4FFgtTM4tkckwnxFnPrvyZqaprRkrWcpqQO5TvBJVlhNs9T7dechA+zSOYslu04OYCdUHptpSLvNMssiLP156xxiHhoBcq+R0KatM48lyi71CUb5j2Ue8wQCfSJFGJzvY9/RR0pH6QpLBOgMA9wC9Dus5npmbJNe+ucloXpibotwnc1NV+ktIq0lxlwAGx+J/2il+1IAuncKGILEwMAkhNYcouHCTmAFe02pgjkcE+emmUrzmYQoa5AQec0hfYIrQj0CnLpKUjfnQ+Dczir4prAGqRGdFUWhrryFE6fRGQZ3ienzHASw0jH1MzKJeIYiYbkN9oltrQgZtgrp5l2AOkrlnbCG7oFPNyXbranexkvpE/n+/sxYAAAA=";
-let fontLoaded = false;
-
-function loadFont() {
-  if (fontLoaded || typeof FontFace === "undefined") return;
-  fontLoaded = true;
-  // Schriften gelten nur auf Ebene des Dokuments, nicht im Schattenbaum
-  const font = new FontFace(FONT_NAME, `url(data:font/woff2;base64,${FONT_DATA})`, { weight: "500" });
-  document.fonts.add(font);
-  font.load().catch(() => {});
-}
-
 const WHEN_CSS = `
   .when { position: absolute; display: flex; align-items: baseline; line-height: 1.15; pointer-events: none;
-    font-family: "${FONT_NAME}", var(--ha-font-family-body, sans-serif); font-weight: 500; }
-  .time { letter-spacing: -0.04em; }
+    font-family: var(--ha-font-family-body, system-ui), system-ui, sans-serif; font-weight: 500; }
+  .time { letter-spacing: -0.02em; }
   [hidden] { display: none !important; }
   button { font: inherit; color: inherit; border: 0; margin: 0; padding: 0; cursor: pointer;
     -webkit-tap-highlight-color: transparent; }
   button:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }`;
 
 const CARD_CSS = `${WHEN_CSS}
-  :host { display: block; }
-  ha-card { overflow: hidden; color: #fff; background: linear-gradient(#0a0c10, #222833); }
+  :host { display: block; height: 100%; }
+  ha-card { display: block; position: relative; height: 100%; box-sizing: border-box; overflow: hidden; color: #fff;
+    background: radial-gradient(120% 90% at 50% 38%, #3a4453, #1a2029 55%, #0a0c10); }
   .hint { padding: 28px 24px; font-size: 16px; line-height: 1.4; }
-  .stage { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-  .tunnel { position: absolute; left: 0; top: 0; width: 480px; height: 600px; transform-origin: 0 0; }
-  .visit { position: absolute; left: 20px; width: 440px; height: 346px; border-radius: 26px; overflow: hidden;
-    background: linear-gradient(#39424f, #1b2028); transform-origin: 50% 0; text-align: left;
-    box-shadow: 0 -14px 34px -6px rgba(0,0,0,0.6);
-    transition: top 0.6s cubic-bezier(.3,.8,.2,1), transform 0.6s cubic-bezier(.3,.8,.2,1), opacity 0.4s; }
-  .visit::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2); }
-  .visit.off { opacity: 0; pointer-events: none; }
-  .visit img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
-  .none { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,0.35); }
-  .none svg { width: 72px; height: 72px; stroke-width: 1.4; }
-  .fog { position: absolute; inset: 0; background: #0a0c10; transition: opacity 0.6s; }
-  .shade { position: absolute; left: 0; right: 0; top: 0; height: 120px;
-    background: linear-gradient(rgba(8,10,14,0.62), rgba(8,10,14,0)); }
-  .visit .when { left: 22px; right: 22px; top: 16px; justify-content: space-between; }
-  .visit .time { font-size: 36px; }
-  .visit .day { font-size: 19px; }
-  .log { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; border-radius: 50%; z-index: 9;
-    display: grid; place-items: center; background: none; }
-  @media (prefers-reduced-motion: reduce) { .visit, .fog { transition: none; } }`;
+  /* Höhe vom Dashboard übernehmen. Ohne Vorgabe gilt das Seitenverhältnis */
+  .stage { position: relative; width: 100%; height: 100%; aspect-ratio: 5 / 4; max-height: 90vh; min-height: 120px;
+    overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; }
+  .stage:active { cursor: grabbing; }
+  .space { position: absolute; left: 50%; width: 0; height: 0; perspective-origin: 0 0; }
+  .ring, .visit { position: absolute; transform-style: preserve-3d; }
+  .ring { left: 0; top: 0; width: 0; height: 0; }
+  .visit { left: calc(var(--w) / -2); top: calc(var(--h) / -2); width: var(--w); height: var(--h); will-change: transform; }
+  .floor { position: absolute; left: calc(var(--r) * -1.5); top: calc(var(--r) * -1.5); width: calc(var(--r) * 3);
+    height: calc(var(--r) * 3); border-radius: 50%; transform: translateY(calc(var(--h) / 2 + 3px)) rotateX(90deg);
+    background: radial-gradient(closest-side, rgba(150,175,210,0.05), rgba(150,175,210,0.2) 66%,
+      rgba(190,210,240,0.42) 67%, rgba(150,175,210,0.12) 68.5%, rgba(150,175,210,0) 100%); pointer-events: none; }
+  .cast { position: absolute; left: -6%; width: 112%; bottom: calc(var(--w) * -0.17); height: calc(var(--w) * 0.34);
+    transform: translateY(1px) rotateX(90deg); pointer-events: none;
+    background: radial-gradient(closest-side, rgba(0,0,0,0.75), rgba(0,0,0,0.4) 55%, rgba(0,0,0,0)); }
+  .edge, .face, .back { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: calc(var(--u) * 16); }
+  .edge { background: #c3ccd6; }
+  .face, .back { overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .face { display: block; text-align: left; background: linear-gradient(#46515f, #232a34);
+    transform: translateZ(calc(var(--u) * 3.6)); }
+  .back { background: linear-gradient(140deg, #56657a, #2b333f);
+    transform: rotateY(180deg) translateZ(calc(var(--u) * 3.6)); cursor: pointer; }
+  .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .none { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,0.4); }
+  .none svg { width: 26%; height: auto; stroke-width: 1.4; }
+  .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 55%;
+    background: linear-gradient(rgba(8,10,14,0), rgba(8,10,14,0.8)); }
+  .dark { position: absolute; inset: 0; background: #0b0e13; opacity: var(--dark, 0); pointer-events: none; }
+  .face .when { left: calc(var(--u) * 16); right: calc(var(--u) * 12); bottom: calc(var(--u) * 11); gap: calc(var(--u) * 9); }
+  .face .time { font-size: max(18px, calc(var(--u) * 35)); }
+  .face .day { font-size: max(12px, calc(var(--u) * 16)); }
+  .back .when { inset: 0; flex-direction: column; align-items: center; justify-content: center; }
+  .back .time { font-size: calc(var(--u) * 62); }
+  .back .day { font-size: calc(var(--u) * 24); }
+  .nav { position: absolute; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(10,12,16,0.45); }
+  .newer { left: 8px; bottom: 8px; }
+  .older { right: 8px; bottom: 8px; }
+  .log { right: 8px; top: 8px; }
+  .small .newer, .small .older { display: none; }
+  .stage:focus-visible::after { content: ""; position: absolute; inset: 3px; border: 2px solid #fff;
+    border-radius: 10px; pointer-events: none; }`;
 
 const VIEWER_CSS = `${WHEN_CSS}
   .view { position: absolute; inset: 0; background: #000; color: #fff; cursor: pointer; overflow: hidden;
@@ -174,11 +184,20 @@ class DoorbellCameraCard extends HTMLElement {
     this._entryId = null;
     this._el = null;
     this._sizer = null;
-    // Zeitstempel -> Element im Zeittunnel
+    // Besuche auf dem Kreis, neueste zuerst, und ihre Elemente
+    this._ring = [];
     this._cards = new Map();
     // Zeitstempel -> Promise mit der lokalen Adresse des Bildes
     this._urls = new Map();
+    // Vorne stehender Besuch, null = neuester
     this._front = null;
+    // Drehung des Kreises in Karten: aktuell und Ziel
+    this._pos = 0;
+    this._goal = 0;
+    this._frame = null;
+    this._geo = null;
+    this._aspect = 1.6;
+    this._aspectFrom = null;
     this._backTimer = null;
     this._viewer = null;
     this.attachShadow({ mode: "open" });
@@ -228,6 +247,10 @@ class DoorbellCameraCard extends HTMLElement {
   _clearCards() {
     this._cards.forEach((el) => el.remove());
     this._cards.clear();
+    this._ring = [];
+    this._aspectFrom = null;
+    cancelAnimationFrame(this._frame);
+    this._frame = null;
     this._dropUrls();
   }
 
@@ -500,7 +523,7 @@ class DoorbellCameraCard extends HTMLElement {
     }
   }
 
-  // ----------------------------------------------------------- Zeittunnel
+  // ------------------------------------------------------------- 3D-Kreis
 
   _dayName(ts) {
     const day = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
@@ -522,34 +545,128 @@ class DoorbellCameraCard extends HTMLElement {
   }
 
   _build() {
-    loadFont();
     this.shadowRoot.innerHTML = `
       <style>${CARD_CSS}</style>
       <ha-card>
-        <div class="stage">
-          <div class="tunnel"></div>
-          <button class="log" title="Protokoll" aria-label="Protokoll">${ICON_LOG}</button>
+        <div class="stage" tabindex="0" role="group" aria-label="Letzte Besuche, mit den Pfeiltasten drehen">
+          <div class="space"><div class="ring"><div class="floor"></div></div></div>
+          <button class="nav newer" title="Späterer Besuch" aria-label="Späterer Besuch">${ICON_LEFT}</button>
+          <button class="nav older" title="Früherer Besuch" aria-label="Früherer Besuch">${ICON_RIGHT}</button>
+          <button class="nav log" title="Protokoll" aria-label="Protokoll">${ICON_LOG}</button>
         </div>
         <div class="hint"></div>
       </ha-card>`;
     const $ = (s) => this.shadowRoot.querySelector(s);
-    this._el = { stage: $(".stage"), tunnel: $(".tunnel"), log: $(".log"), hint: $(".hint") };
-    this._el.log.addEventListener("click", () => this._openLog());
-    this._addSwipe(this._el.stage, (dir) => this._step(dir));
+    this._el = { stage: $(".stage"), space: $(".space"), ring: $(".ring"), hint: $(".hint") };
+    this._el.navs = [$(".newer"), $(".older")];
+    $(".log").addEventListener("click", () => this._openLog());
+    $(".newer").addEventListener("click", () => this._step(-1));
+    $(".older").addEventListener("click", () => this._step(1));
+    this._addSpin(this._el.stage);
     this._sizer = new ResizeObserver(() => this._fit());
   }
 
-  // Entwurf ist 480 x 600 groß und wird auf die Breite der Karte gebracht
+  // Kreis so groß wie möglich in Breite UND Höhe der Karte einpassen.
+  // Alle Maße hängen von der Kartenbreite w ab, die Neigung füllt übrige Höhe
   _fit() {
-    const width = this._el.stage.clientWidth;
-    if (!width) return;
-    const scale = Math.min(width, STAGE_MAX) / 480;
-    this._el.stage.style.height = `${600 * scale}px`;
-    this._el.tunnel.style.transform = `translateX(${(width - 480 * scale) / 2}px) scale(${scale})`;
+    const W = this._el.stage.clientWidth;
+    const H = this._el.stage.clientHeight;
+    if (!W || !H) return;
+    // Sehr kleine Karte: keine Pfeile über den Bildern
+    this._el.stage.classList.toggle("small", W < 280 || H < 200);
+    const free = H * 0.92;
+    const w = Math.min(W * 0.63, free / (0.3 + 0.77 / this._aspect), free * 0.95 * this._aspect);
+    const h = w / this._aspect;
+    const R = w * 1.36;
+    const sin = Math.max(0.14, Math.min(0.48, (free / w - 0.77 / this._aspect) / 2.1));
+    const top = Math.max(0.54 * R * sin + 0.27 * h, h / 2 - R * sin);
+    const bottom = R * sin + h / 2;
+    this._geo = { w, R };
+    const css = this._el.stage.style;
+    css.setProperty("--w", `${w}px`);
+    css.setProperty("--h", `${h}px`);
+    css.setProperty("--r", `${R}px`);
+    css.setProperty("--u", `${w / 280}px`);
+    this._el.space.style.perspective = `${w * 3.2}px`;
+    this._el.space.style.top = `${H / 2 + (top - bottom) / 2}px`;
+    this._el.ring.style.transform = `translateZ(${-R}px) rotateX(${(-Math.asin(sin) * 180) / Math.PI}deg)`;
+    this._place();
   }
 
-  // Waagrecht wischen blättert, senkrecht scrollt weiterhin das Dashboard
-  _addSwipe(el, onSwipe, once) {
+  // Ziehen, Wischen und Mausrad drehen den Kreis. Senkrecht wischen scrollt weiterhin das Dashboard
+  _addSpin(el) {
+    let drag = null;
+    let dragged = false;
+    el.addEventListener("pointerdown", (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pos: this._pos, last: e.clientX, time: e.timeStamp, v: 0 };
+      dragged = false;
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id || !this._geo || !this._ring.length) return;
+      const dx = e.clientX - drag.x;
+      if (!dragged) {
+        if (Math.abs(dx) < DRAG_PX || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+        dragged = true;
+        clearTimeout(this._backTimer);
+        // Auch außerhalb der Karte weiterdrehen
+        el.setPointerCapture(e.pointerId);
+      }
+      const perCard = this._geo.R * ((2 * Math.PI) / this._ring.length);
+      const dt = Math.max(1, e.timeStamp - drag.time);
+      drag.v = drag.v * 0.6 + ((drag.last - e.clientX) / perCard / dt) * 0.4;
+      drag.last = e.clientX;
+      drag.time = e.timeStamp;
+      // Vordere Karte folgt dem Finger
+      this._pos = this._goal = drag.pos - dx / perCard;
+      this._place();
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      // Schwung nur, wenn der Finger beim Loslassen noch in Bewegung war
+      const v = e.timeStamp - drag.time < 80 ? drag.v : 0;
+      drag = null;
+      if (!dragged) return;
+      this._turnTo(Math.round(this._pos + Math.max(-4, Math.min(4, v * 260))));
+      // Der Klick folgt sofort auf das Loslassen. Spätere Klicks (z.B. Tastatur) nicht verschlucken
+      setTimeout(() => (dragged = false), 50);
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    el.addEventListener(
+      "click",
+      (e) => {
+        if (!dragged) return;
+        dragged = false;
+        e.stopPropagation();
+        e.preventDefault();
+      },
+      true
+    );
+    let snap = null;
+    el.addEventListener(
+      "wheel",
+      (e) => {
+        // Strg + Mausrad ist der Zoom des Browsers
+        if (e.ctrlKey || this._ring.length < 2) return;
+        e.preventDefault();
+        const px = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 33 : 1);
+        this._goal += Math.max(-1, Math.min(1, px / 100));
+        this._animate();
+        clearTimeout(snap);
+        snap = setTimeout(() => this._turnTo(Math.round(this._goal)), 160);
+      },
+      { passive: false }
+    );
+    el.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      this._step(e.key === "ArrowRight" ? 1 : -1);
+    });
+  }
+
+  // Waagrecht wischen im Vollbild: ein Bild pro Wischen
+  _addSwipe(el, onSwipe) {
     let start = null;
     let swiped = false;
     el.addEventListener("pointerdown", (e) => {
@@ -561,8 +678,7 @@ class DoorbellCameraCard extends HTMLElement {
       const dx = e.clientX - start.x;
       if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(e.clientY - start.y)) return;
       swiped = true;
-      // Im Zeittunnel blättert Weiterziehen weiter, im Vollbild gilt ein Bild pro Wischen
-      start = once ? null : { x: e.clientX, y: e.clientY };
+      start = null;
       onSwipe(dx < 0 ? 1 : -1);
     });
     const end = () => {
@@ -586,24 +702,79 @@ class DoorbellCameraCard extends HTMLElement {
     );
   }
 
-  _step(dir) {
-    const list = this._list();
-    const at = Math.max(0, list.indexOf(this._front));
-    this._setFront(list[Math.max(0, Math.min(list.length - 1, at + dir))]);
-  }
-
   // Neueste zuerst
   _list() {
     return this._presses.slice().reverse();
   }
 
-  // Welcher Besuch vorne steht. Nach einer Minute ohne Bedienung wieder der neueste
+  _step(dir) {
+    this._turnTo(Math.round(this._goal) + dir);
+  }
+
+  // Nummer der Karte, die an dieser Stelle vorne steht. Der Kreis hat kein Ende
+  _at(pos) {
+    const n = this._ring.length;
+    return n ? ((Math.round(pos) % n) + n) % n : 0;
+  }
+
+  _turnTo(pos) {
+    this._goal = pos;
+    this._front = this._ring[this._at(pos)] || null;
+    this._waitForBack();
+    this._animate();
+  }
+
+  // Diesen Besuch auf kürzestem Weg nach vorne drehen, ohne Angabe den neuesten
   _setFront(ts) {
+    const n = this._ring.length;
+    let to = this._ring.indexOf(ts);
+    if (to < 0) to = 0;
+    this._front = this._ring[to] || null;
+    if (n) this._goal = to + n * Math.round((this._goal - to) / n);
+    this._waitForBack();
+    this._animate();
+  }
+
+  // Nach einer Minute ohne Bedienung wieder den neuesten zeigen
+  _waitForBack() {
     clearTimeout(this._backTimer);
-    this._front = ts;
-    if (ts && ts !== this._presses[this._presses.length - 1] && !this._viewer)
+    if (this.isConnected && this._front !== this._ring[0] && !this._viewer)
       this._backTimer = setTimeout(() => this._setFront(null), BACK_MS);
-    this._renderTunnel();
+  }
+
+  _animate() {
+    if (this._frame || !this._el || !this.isConnected) return;
+    let last = 0;
+    const tick = (now) => {
+      this._frame = null;
+      const rest = this._goal - this._pos;
+      // Bei reduzierter Bewegung springt der Kreis, bleibt aber räumlich
+      if (Math.abs(rest) < 0.002 || matchMedia("(prefers-reduced-motion: reduce)").matches) this._pos = this._goal;
+      else {
+        this._pos += rest * (1 - Math.exp(-(last ? Math.min(now - last, 50) : 16) / 130));
+        last = now;
+        this._frame = requestAnimationFrame(tick);
+      }
+      this._place();
+    };
+    this._frame = requestAnimationFrame(tick);
+  }
+
+  // Jede Karte an ihren Platz im Raum stellen
+  _place() {
+    if (!this._geo) return;
+    const n = this._ring.length;
+    const front = this._at(this._pos);
+    this._ring.forEach((ts, i) => {
+      const el = this._cards.get(ts);
+      if (!el) return;
+      const angle = ((i - this._pos) * 360) / n;
+      const cos = Math.cos((angle * Math.PI) / 180);
+      el.style.transform = `rotateY(${angle}deg) translateZ(${this._geo.R}px)`;
+      // Licht kommt von vorne, hinten wird es dunkler
+      el.style.setProperty("--dark", (0.5 * (1 - cos) * (cos > 0 ? 1 : 0.55)).toFixed(3));
+      el.classList.toggle("front", i === front);
+    });
   }
 
   _render() {
@@ -618,75 +789,66 @@ class DoorbellCameraCard extends HTMLElement {
     this._el.hint.hidden = !hint;
     this._el.stage.hidden = !!hint;
     if (!hint) {
+      this._renderRing();
       this._fit();
-      this._renderTunnel();
     }
     if (this._log) this._renderLog();
   }
 
-  _renderTunnel() {
+  _renderRing() {
     if (!this._el || !this.isConnected) return;
-    const list = this._list();
-    let front = list.indexOf(this._front);
-    if (front < 0) front = 0;
-    const from = Math.max(0, front - 1);
-    const shown = list.slice(from, front + MAX_ENTRIES);
-
-    for (const [ts, el] of this._cards) {
-      if (shown.includes(ts)) continue;
-      el.remove();
-      this._cards.delete(ts);
-    }
-
-    shown.forEach((ts, n) => {
-      const q = from + n - front;
-      let y;
-      let scale = 1;
-      let fog = 0;
-      if (q < 0) {
-        // Jüngere Besuche rutschen nach vorne unten weg
-        y = 540;
-        fog = 0.15;
-      } else if (front === 0) {
-        y = [322, 238, 162, 92, 28][q];
-        scale = 1 - q * 0.055;
-        fog = q * 0.11;
-      } else {
-        y = 176 - q * 52;
-        scale = 1 - q * 0.055;
-        fog = q ? 0.2 + q * 0.1 : 0;
+    const list = this._list().slice(0, MAX_ENTRIES);
+    if (list.join() !== this._ring.join()) {
+      const first = !this._ring.length;
+      this._ring = list;
+      for (const [ts, el] of this._cards) {
+        if (list.includes(ts)) continue;
+        el.remove();
+        this._cards.delete(ts);
       }
-      let el = this._cards.get(ts);
-      if (!el) {
-        el = this._makeCard(ts);
+      list.forEach((ts) => {
+        if (this._cards.has(ts)) return;
+        const el = this._makeCard(ts);
         this._cards.set(ts, el);
-      }
-      // Reihenfolge im Dokument bleibt die der Zeit, damit die Tabulatortaste logisch läuft
-      if (this._el.tunnel.children[n] !== el) this._el.tunnel.insertBefore(el, this._el.tunnel.children[n] || null);
-      el.style.top = `${y}px`;
-      el.style.transform = `scale(${scale})`;
-      el.style.zIndex = String(MAX_ENTRIES + 1 - q);
-      // Karten, die hinten aus dem Bild ragen, ausblenden
-      el.classList.toggle("off", y < 0);
-      el.querySelector(".fog").style.opacity = String(fog);
+        this._el.ring.appendChild(el);
+      });
+      // Beim ersten Anzeigen dreht sich der Kreis einmal kurz herein
+      if (first) this._pos = this._goal = -1.5;
+      this._setFront(this._front);
+    }
+    this._el.navs.forEach((el) => (el.hidden = list.length < 2));
+    list.forEach((ts) => {
+      const el = this._cards.get(ts);
       const day = this._dayName(ts);
-      el.querySelector(".day").textContent = day;
-      el.setAttribute("aria-label", `${day}, ${this._clock(ts)} Uhr, Bild im Vollbild öffnen`);
+      el.querySelectorAll(".day").forEach((d) => (d.textContent = day));
+      el.querySelector(".face").setAttribute("aria-label", `${day}, ${this._clock(ts)} Uhr`);
       this._fillCard(el, ts);
     });
+    this._dropOld();
+  }
 
-    const keep = new Set(shown);
+  _dropOld() {
+    const keep = new Set(this._ring);
     if (this._viewer) keep.add(this._viewer.ts);
     this._dropUrls(keep);
   }
 
+  // Karte mit echter Dicke: Vorderseite, Rückseite und Schichten dazwischen
   _makeCard(ts) {
-    const el = document.createElement("button");
+    const el = document.createElement("div");
     el.className = "visit";
-    el.innerHTML = `<span class="none">${ICON_BELL}</span><img alt="" draggable="false" hidden>
-      <span class="fog"></span><span class="shade"></span>
-      <span class="when"><span class="time">${this._esc(this._clock(ts))}</span><span class="day"></span></span>`;
-    el.addEventListener("click", () => this._openViewer(ts));
+    const when = `<span class="time">${this._esc(this._clock(ts))}</span><span class="day"></span>`;
+    el.innerHTML = `<div class="cast"></div>${[-3, -1.5, 0, 1.5, 3]
+      .map((z) => `<div class="edge" style="transform:translateZ(calc(var(--u) * ${z}))"></div>`)
+      .join("")}
+      <button class="face"><span class="none">${ICON_BELL}</span><img alt="" draggable="false" hidden>
+        <span class="shade"></span><span class="when">${when}</span><span class="dark"></span></button>
+      <div class="back"><span class="when">${when}</span><span class="dark"></span></div>`;
+    el.addEventListener("click", () => {
+      // Die vordere Karte geht ins Vollbild, jede andere dreht sich erst nach vorne
+      if (this._ring[this._at(this._goal)] === ts) this._openViewer(ts);
+      else this._setFront(ts);
+    });
     return el;
   }
 
@@ -698,12 +860,23 @@ class DoorbellCameraCard extends HTMLElement {
         el.dataset.state = "done";
         if (!url) return;
         const img = el.querySelector("img");
+        img.onload = () => this._setAspect(ts, img);
         img.src = url;
         img.hidden = false;
       },
       // Beim nächsten Zeichnen noch einmal versuchen
       () => delete el.dataset.state
     );
+  }
+
+  // Karten bekommen das Seitenverhältnis der Kamera, auch hochkant
+  _setAspect(ts, img) {
+    if (this._aspectFrom && this._aspectFrom > ts) return;
+    this._aspectFrom = ts;
+    const aspect = Math.max(0.7, Math.min(1.78, img.naturalWidth / img.naturalHeight || 1.6));
+    if (Math.abs(aspect - this._aspect) < 0.01) return;
+    this._aspect = aspect;
+    this._fit();
   }
 
   // ------------------------------------------------- Gespeichertes Bild im Vollbild
@@ -734,7 +907,7 @@ class DoorbellCameraCard extends HTMLElement {
     $(".view").addEventListener("click", () => this._closeViewer());
     $(".newer").addEventListener("click", (e) => (e.stopPropagation(), go(-1)));
     $(".older").addEventListener("click", (e) => (e.stopPropagation(), go(1)));
-    this._addSwipe($(".view"), go, true);
+    this._addSwipe($(".view"), go);
     const onKey = (e) => {
       if (e.key === "Escape") this._closeViewer();
       else if (e.key === "ArrowLeft") go(-1);
@@ -760,7 +933,9 @@ class DoorbellCameraCard extends HTMLElement {
   _showInViewer(ts) {
     const { $ } = this._viewer;
     this._viewer.ts = ts;
-    this._setFront(ts);
+    this._dropOld();
+    // Der Kreis dreht mit, ältere Besuche aus dem Protokoll stehen nicht darauf
+    if (this._ring.includes(ts)) this._setFront(ts);
     const img = $("img");
     const msg = $(".msg");
     const say = (text) => {
@@ -803,9 +978,11 @@ class DoorbellCameraCard extends HTMLElement {
     box.remove();
     this._viewer = null;
     if (!this.isConnected) return;
-    // Karte steht danach bei dem Besuch, der zuletzt zu sehen war
-    this._setFront(ts);
-    const el = this._cards.get(ts);
+    // Der Kreis steht danach bei dem Besuch, der zuletzt zu sehen war
+    this._setFront(this._ring.includes(ts) ? ts : this._front);
+    this._dropOld();
+    const card = this._cards.get(this._front);
+    const el = card && card.querySelector(".face");
     if (el && !this._log) el.focus({ preventScroll: true });
   }
 
@@ -901,11 +1078,11 @@ class DoorbellCameraCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 10;
+    return 8;
   }
 
   getGridOptions() {
-    return { columns: 12, min_columns: 6, rows: "auto" };
+    return { columns: 12, min_columns: 3, rows: 7, min_rows: 3 };
   }
 }
 
