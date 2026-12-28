@@ -1,7 +1,7 @@
 /* Doorbell Camera Card by Lutarym für Home Assistant
- * Version 1.2.0
- * Zeigt die letzten Besuche als räumlichen Kreis aus Karten mit Kamerabild und Uhrzeit.
- * Ziehen, Wischen oder Mausrad dreht den Kreis, Antippen der vorderen Karte öffnet das Vollbild.
+ * Version 1.3.0
+ * Zeigt die letzten Besuche als räumliche Rollkartei, jede Karte mit Kamerabild und Uhrzeit.
+ * Senkrecht ziehen, wischen oder Mausrad blättert, Antippen der vorderen Karte öffnet das Vollbild.
  * Bei einem Klingeln erscheint das Kamerabild im Vollbild.
  * Mit der Integration "Event Snapshot Recorder by Lutarym" werden zusätzlich
  * Kamerabilder gespeichert und auf den Karten angezeigt.
@@ -11,9 +11,9 @@
  * https://www.gnu.org/licenses/gpl-3.0.html
  */
 
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 const HISTORY_DAYS = 365;
-const MAX_ENTRIES = 8;
+const MAX_ENTRIES = 30;
 const PERIODS = [
   { key: "day", label: "1 Tag", days: 1 },
   { key: "week", label: "1 Woche", days: 7 },
@@ -52,6 +52,12 @@ function isPressType(type, types) {
 
 const SWIPE_PX = 45;
 const DRAG_PX = 6;
+// Blick von oben auf die Rollkartei und Winkel der Karten in Grad (0 = steht senkrecht)
+const PERSPECTIVE = 5.2;
+const VIEW_DEG = 26;
+const FRONT_DEG = 8;
+const BEHIND_DEG = 8;
+const FLIPPED_DEG = -95;
 const BACK_MS = 60000;
 
 const svg = (path) =>
@@ -60,6 +66,8 @@ const ICON_LOG = svg('<path d="M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.3M3.5 3.8v4.5
 const ICON_CLOSE = svg('<path d="M5 5l14 14M19 5L5 19"/>');
 const ICON_LEFT = svg('<path d="M15 5l-7 7 7 7"/>');
 const ICON_RIGHT = svg('<path d="M9 5l7 7-7 7"/>');
+const ICON_UP = svg('<path d="M5 15l7-7 7 7"/>');
+const ICON_DOWN = svg('<path d="M5 9l7 7 7-7"/>');
 const ICON_BELL = svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>');
 
 const WHEN_CSS = `
@@ -77,44 +85,64 @@ const CARD_CSS = `${WHEN_CSS}
     background: radial-gradient(120% 90% at 50% 38%, #3a4453, #1a2029 55%, #0a0c10); }
   .hint { padding: 28px 24px; font-size: 16px; line-height: 1.4; }
   /* Höhe vom Dashboard übernehmen. Ohne Vorgabe gilt das Seitenverhältnis */
-  .stage { position: relative; width: 100%; height: 100%; aspect-ratio: 5 / 4; max-height: 90vh; min-height: 120px;
-    overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; }
-  .stage:active { cursor: grabbing; }
+  .stage { position: relative; width: 100%; height: 100%; aspect-ratio: 1 / 1; max-height: 80vh; min-height: 120px;
+    overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; outline: none; }
   .space { position: absolute; left: 50%; width: 0; height: 0; perspective-origin: 0 0; }
-  .ring, .visit { position: absolute; transform-style: preserve-3d; }
-  .ring { left: 0; top: 0; width: 0; height: 0; }
-  .visit { left: calc(var(--w) / -2); top: calc(var(--h) / -2); width: var(--w); height: var(--h); will-change: transform; }
-  .floor { position: absolute; left: calc(var(--r) * -1.5); top: calc(var(--r) * -1.5); width: calc(var(--r) * 3);
-    height: calc(var(--r) * 3); border-radius: 50%; transform: translateY(calc(var(--h) / 2 + 3px)) rotateX(90deg);
-    background: radial-gradient(closest-side, rgba(150,175,210,0.05), rgba(150,175,210,0.2) 66%,
-      rgba(190,210,240,0.42) 67%, rgba(150,175,210,0.12) 68.5%, rgba(150,175,210,0) 100%); pointer-events: none; }
-  .cast { position: absolute; left: -6%; width: 112%; bottom: calc(var(--w) * -0.17); height: calc(var(--w) * 0.34);
-    transform: translateY(1px) rotateX(90deg); pointer-events: none;
-    background: radial-gradient(closest-side, rgba(0,0,0,0.75), rgba(0,0,0,0.4) 55%, rgba(0,0,0,0)); }
-  .edge, .face, .back { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: calc(var(--u) * 16); }
-  .edge { background: #c3ccd6; }
-  .face, .back { overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-  .face { display: block; text-align: left; background: linear-gradient(#46515f, #232a34);
-    transform: translateZ(calc(var(--u) * 3.6)); }
-  .back { background: linear-gradient(140deg, #56657a, #2b333f);
-    transform: rotateY(180deg) translateZ(calc(var(--u) * 3.6)); cursor: pointer; }
-  .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .none { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,0.4); }
+  /* Alle Teile hängen an der waagerechten Achse, sie liegt im Nullpunkt */
+  .roll, .visit { position: absolute; transform-style: preserve-3d; }
+  .roll { left: 0; top: 0; width: 0; height: 0; }
+  .visit { left: calc(var(--w) / -2); top: calc(var(--l) * -1); width: var(--w); height: var(--h);
+    transform-origin: 50% var(--l); will-change: transform; cursor: pointer; }
+  .deck, .lip, .axle, .wheel { position: absolute; }
+  .deck { left: calc(var(--w) * -0.59); width: calc(var(--w) * 1.18); top: calc(var(--l) * -1.1); height: calc(var(--l) * 1.1);
+    transform-origin: 50% 100%; transform: rotateX(-105deg); border-radius: calc(var(--u) * 10) calc(var(--u) * 10) 0 0;
+    background: linear-gradient(#59667a, #1d242e 85%); backface-visibility: visible; }
+  .lip { left: calc(var(--w) * -0.59); width: calc(var(--w) * 1.18); top: calc(var(--l) * 0.285); height: calc(var(--l) * 0.2);
+    transform: translateZ(calc(var(--l) * 1.0625)); border-radius: 0 0 calc(var(--u) * 12) calc(var(--u) * 12);
+    background: linear-gradient(#93a2b8, #3b4656 7%, #232b36 60%, #141920); }
+  .shadow { position: absolute; left: calc(var(--w) * -0.85); width: calc(var(--w) * 1.7); top: calc(var(--l) * -0.35);
+    height: calc(var(--l) * 1.9); transform: translateY(calc(var(--l) * 0.49)) rotateX(90deg);
+    background: radial-gradient(closest-side, rgba(0,0,0,0.75), rgba(0,0,0,0.45) 60%, rgba(0,0,0,0)); }
+  .axle { left: calc(var(--w) * -0.64); width: calc(var(--w) * 1.28); top: calc(var(--l) * -0.045); height: calc(var(--l) * 0.09);
+    border-radius: calc(var(--u) * 5); background: linear-gradient(#4b5666, #dfe7f1 28%, #8b98aa 55%, #2c3441); }
+  .wheel { left: calc(var(--l) * -0.27); top: calc(var(--l) * -0.27); width: calc(var(--l) * 0.54); height: calc(var(--l) * 0.54);
+    border-radius: 50%; border: calc(var(--u) * 5) solid #aab6c6; box-sizing: border-box;
+    background: radial-gradient(circle, #cfd8e4 0 13%, transparent 14%),
+      repeating-conic-gradient(#3b4657 0 27deg, #6d7b90 30deg 33deg, #3b4657 36deg 60deg); }
+  .edge, .face, .back { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: calc(var(--u) * 9); }
+  .edge { background: #a9a69c; }
+  .face, .back { backface-visibility: hidden; -webkit-backface-visibility: hidden; color: #1a212b; text-align: left; }
+  .face { display: block; background: linear-gradient(#f7f5ef, #e6e3da); transform: translateZ(0.9px); }
+  .back { background: linear-gradient(#cfccc2, #e9e6dd); transform: rotateX(180deg) translateZ(0.9px); }
+  /* Reiter wie bei einer Kartei, versetzt angeordnet */
+  .tab { position: absolute; left: calc(var(--w) * (0.035 + 0.235 * var(--col))); width: calc(var(--w) * 0.225);
+    top: calc(var(--w) * -0.078); height: calc(var(--w) * 0.082); display: grid; place-items: center; white-space: nowrap;
+    border-radius: calc(var(--u) * 7) calc(var(--u) * 7) 0 0; background: #f7f5ef; box-sizing: border-box;
+    font: 600 calc(var(--w) * 0.043)/1 var(--ha-font-family-body, system-ui), system-ui, sans-serif; }
+  .edge .tab { background: #a9a69c; }
+  .back .tab { top: auto; bottom: calc(var(--w) * -0.078); background: #dcd9cf; color: transparent;
+    border-radius: 0 0 calc(var(--u) * 7) calc(var(--u) * 7); }
+  .front .face .tab { background: #ffb547; }
+  .photo { position: absolute; left: 3.5%; right: 3.5%; top: calc(var(--w) * 0.035); height: var(--ph); overflow: hidden;
+    border-radius: calc(var(--u) * 5); background: linear-gradient(#56616f, #2a323d); }
+  .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .none { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,0.45); }
   .none svg { width: 26%; height: auto; stroke-width: 1.4; }
-  .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 55%;
-    background: linear-gradient(rgba(8,10,14,0), rgba(8,10,14,0.8)); }
-  .dark { position: absolute; inset: 0; background: #0b0e13; opacity: var(--dark, 0); pointer-events: none; }
-  .face .when { left: calc(var(--u) * 16); right: calc(var(--u) * 12); bottom: calc(var(--u) * 11); gap: calc(var(--u) * 9); }
-  .face .time { font-size: max(18px, calc(var(--u) * 35)); }
-  .face .day { font-size: max(12px, calc(var(--u) * 16)); }
-  .back .when { inset: 0; flex-direction: column; align-items: center; justify-content: center; }
-  .back .time { font-size: calc(var(--u) * 62); }
-  .back .day { font-size: calc(var(--u) * 24); }
+  .dark { position: absolute; inset: 0; border-radius: inherit; background: #0b0e13; opacity: var(--dark, 0);
+    pointer-events: none; }
+  .tab .dark { border-radius: inherit; }
+  .face .when { left: 5%; right: 4%; bottom: 0; height: calc(var(--w) * 0.155); align-items: center; gap: calc(var(--u) * 9); }
+  .face .time { font-size: calc(var(--w) * 0.115); font-weight: 600; }
+  .face .day { font-size: calc(var(--w) * 0.062); color: #4a5564; }
+  .back .when { inset: 0; flex-direction: column; align-items: center; justify-content: center; color: #6b7178; }
+  .back .time { font-size: calc(var(--w) * 0.13); }
+  .back .day { font-size: calc(var(--w) * 0.06); }
   .nav { position: absolute; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
     background: rgba(10,12,16,0.45); }
-  .newer { left: 8px; bottom: 8px; }
-  .older { right: 8px; bottom: 8px; }
-  .log { right: 8px; top: 8px; }
+  .newer { right: 6px; bottom: 58px; }
+  .older { right: 6px; bottom: 8px; }
+  .log { right: 6px; top: 6px; }
+  .nav:disabled { opacity: 0.35; cursor: default; }
   .small .newer, .small .older { display: none; }
   .stage:focus-visible::after { content: ""; position: absolute; inset: 3px; border: 2px solid #fff;
     border-radius: 10px; pointer-events: none; }`;
@@ -184,14 +212,14 @@ class DoorbellCameraCard extends HTMLElement {
     this._entryId = null;
     this._el = null;
     this._sizer = null;
-    // Besuche auf dem Kreis, neueste zuerst, und ihre Elemente
+    // Besuche in der Rollkartei, neueste zuerst, und ihre Elemente
     this._ring = [];
     this._cards = new Map();
     // Zeitstempel -> Promise mit der lokalen Adresse des Bildes
     this._urls = new Map();
     // Vorne stehender Besuch, null = neuester
     this._front = null;
-    // Drehung des Kreises in Karten: aktuell und Ziel
+    // Nummer der vorderen Karte: aktuelle Stellung und Ziel
     this._pos = 0;
     this._goal = 0;
     this._frame = null;
@@ -523,7 +551,7 @@ class DoorbellCameraCard extends HTMLElement {
     }
   }
 
-  // ------------------------------------------------------------- 3D-Kreis
+  // ----------------------------------------------------------- Rollkartei
 
   _dayName(ts) {
     const day = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
@@ -548,17 +576,21 @@ class DoorbellCameraCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>${CARD_CSS}</style>
       <ha-card>
-        <div class="stage" tabindex="0" role="group" aria-label="Letzte Besuche, mit den Pfeiltasten drehen">
-          <div class="space"><div class="ring"><div class="floor"></div></div></div>
-          <button class="nav newer" title="Späterer Besuch" aria-label="Späterer Besuch">${ICON_LEFT}</button>
-          <button class="nav older" title="Früherer Besuch" aria-label="Früherer Besuch">${ICON_RIGHT}</button>
+        <div class="stage" tabindex="0" role="group" aria-label="Letzte Besuche, mit den Pfeiltasten blättern">
+          <div class="space"><div class="roll">
+            <div class="shadow"></div><div class="deck"></div><div class="lip"></div>
+            <div class="wheel"></div><div class="wheel"></div><div class="axle"></div>
+          </div></div>
+          <button class="nav newer" title="Späterer Besuch" aria-label="Späterer Besuch">${ICON_UP}</button>
+          <button class="nav older" title="Früherer Besuch" aria-label="Früherer Besuch">${ICON_DOWN}</button>
           <button class="nav log" title="Protokoll" aria-label="Protokoll">${ICON_LOG}</button>
         </div>
         <div class="hint"></div>
       </ha-card>`;
     const $ = (s) => this.shadowRoot.querySelector(s);
-    this._el = { stage: $(".stage"), space: $(".space"), ring: $(".ring"), hint: $(".hint") };
+    this._el = { stage: $(".stage"), space: $(".space"), roll: $(".roll"), hint: $(".hint") };
     this._el.navs = [$(".newer"), $(".older")];
+    this._el.wheels = [...this.shadowRoot.querySelectorAll(".wheel")];
     $(".log").addEventListener("click", () => this._openLog());
     $(".newer").addEventListener("click", () => this._step(-1));
     $(".older").addEventListener("click", () => this._step(1));
@@ -566,59 +598,104 @@ class DoorbellCameraCard extends HTMLElement {
     this._sizer = new ResizeObserver(() => this._fit());
   }
 
-  // Kreis so groß wie möglich in Breite UND Höhe der Karte einpassen.
-  // Alle Maße hängen von der Kartenbreite w ab, die Neigung füllt übrige Höhe
+  // Rollkartei so groß wie möglich in Breite UND Höhe der Karte einpassen.
+  // l ist der Abstand von der Achse bis zur Oberkante einer Karte
   _fit() {
     const W = this._el.stage.clientWidth;
     const H = this._el.stage.clientHeight;
     if (!W || !H) return;
-    // Sehr kleine Karte: keine Pfeile über den Bildern
-    this._el.stage.classList.toggle("small", W < 280 || H < 200);
-    const free = H * 0.92;
-    const w = Math.min(W * 0.63, free / (0.3 + 0.77 / this._aspect), free * 0.95 * this._aspect);
-    const h = w / this._aspect;
-    const R = w * 1.36;
-    const sin = Math.max(0.14, Math.min(0.48, (free / w - 0.77 / this._aspect) / 2.1));
-    const top = Math.max(0.54 * R * sin + 0.27 * h, h / 2 - R * sin);
-    const bottom = R * sin + h / 2;
-    this._geo = { w, R };
+    const small = W < 280 || H < 200;
+    this._el.stage.classList.toggle("small", small);
+    const photo = 0.93 / this._aspect;
+    const perW = (photo + 0.19) / 0.9;
+    // Höhe eines Punktes auf dem Bildschirm, gemessen ab der Achse in l
+    const view = (VIEW_DEG * Math.PI) / 180;
+    const screenY = (y, z) =>
+      (y * Math.cos(view) + z * Math.sin(view)) / (1 - (z * Math.cos(view) - y * Math.sin(view)) / PERSPECTIVE);
+    const top = Math.max(
+      ...[0, 1, 2, 3].map((d) => {
+        const lean = (this._angle(d) * Math.PI) / 180;
+        const r = 1 + 0.09 / perW;
+        return -screenY(-Math.cos(lean) * r, -Math.sin(lean) * r);
+      })
+    );
+    const full = screenY(0.485, 1.0625);
+    // Neben der Kartei bleibt Platz für die Knöpfe und zum Scrollen des Dashboards
+    const widest = Math.min((W - (small ? 24 : 104)) / 1.03, W * 0.84) * perW;
+    // Wird es niedrig, darf der Sockel unten aus dem Bild laufen, die Karten nicht
+    const low = Math.max(H < 340 ? 0.22 : 0.4, Math.min(full, (H * 0.95) / widest - top));
+    const l = Math.min(widest, (H * 0.95) / (top + low));
+    const w = l / perW;
+    this._geo = { w, l };
     const css = this._el.stage.style;
     css.setProperty("--w", `${w}px`);
-    css.setProperty("--h", `${h}px`);
-    css.setProperty("--r", `${R}px`);
+    css.setProperty("--l", `${l}px`);
+    css.setProperty("--h", `${l * 0.9}px`);
+    css.setProperty("--ph", `${w * photo}px`);
     css.setProperty("--u", `${w / 280}px`);
-    this._el.space.style.perspective = `${w * 3.2}px`;
-    this._el.space.style.top = `${H / 2 + (top - bottom) / 2}px`;
-    this._el.ring.style.transform = `translateZ(${-R}px) rotateX(${(-Math.asin(sin) * 180) / Math.PI}deg)`;
+    this._el.space.style.perspective = `${l * PERSPECTIVE}px`;
+    this._el.space.style.top = `${low < full ? H - low * l : H / 2 + ((top - full) / 2) * l}px`;
+    this._el.roll.style.transform = `rotateX(${-VIEW_DEG}deg)`;
     this._place();
   }
 
-  // Ziehen, Wischen und Mausrad drehen den Kreis. Senkrecht wischen scrollt weiterhin das Dashboard
+  // Senkrecht ziehen, wischen oder Mausrad blättert. Neben der Kartei und an ihrem Anfang
+  // und Ende scrollt dieselbe Bewegung das Dashboard
   _addSpin(el) {
     let drag = null;
     let dragged = false;
+    const onRoll = (e) => {
+      if (!this._geo || this._ring.length < 2) return false;
+      const box = el.getBoundingClientRect();
+      return Math.abs(e.clientX - box.left - box.width / 2) < this._geo.w * 0.6;
+    };
+    // dir 1 = früher, -1 = später
+    const canTurn = (dir) => (dir > 0 ? this._goal < this._ring.length - 1 : this._goal > 0);
     el.addEventListener("pointerdown", (e) => {
       if (!e.isPrimary || e.button !== 0) return;
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pos: this._pos, last: e.clientX, time: e.timeStamp, v: 0 };
       dragged = false;
+      drag = onRoll(e)
+        ? { id: e.pointerId, x: e.clientX, y: e.clientY, pos: this._pos, last: e.clientY, time: e.timeStamp, v: 0 }
+        : null;
     });
+    // Die erste Bewegung entscheidet, ob der Browser scrollt oder die Kartei blättert
+    el.addEventListener(
+      "touchmove",
+      (e) => {
+        if (!drag || !e.cancelable) return;
+        if (e.touches.length > 1) {
+          if (!dragged) drag = null;
+          return;
+        }
+        const dx = e.touches[0].clientX - drag.x;
+        const dy = e.touches[0].clientY - drag.y;
+        if (dragged || (dy && Math.abs(dy) >= Math.abs(dx) && canTurn(dy > 0 ? 1 : -1))) e.preventDefault();
+        else if (dx || dy) drag = null;
+      },
+      { passive: false }
+    );
     el.addEventListener("pointermove", (e) => {
-      if (!drag || e.pointerId !== drag.id || !this._geo || !this._ring.length) return;
-      const dx = e.clientX - drag.x;
+      if (!drag || e.pointerId !== drag.id) return;
+      const dy = e.clientY - drag.y;
       if (!dragged) {
-        if (Math.abs(dx) < DRAG_PX || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+        if (Math.abs(dy) < DRAG_PX || Math.abs(dy) < Math.abs(e.clientX - drag.x)) return;
+        // Am Anfang und Ende gehört die Fingerbewegung dem Dashboard
+        if (e.pointerType === "touch" && !canTurn(dy)) {
+          drag = null;
+          return;
+        }
         dragged = true;
         clearTimeout(this._backTimer);
-        // Auch außerhalb der Karte weiterdrehen
+        // Auch außerhalb der Karte weiterblättern
         el.setPointerCapture(e.pointerId);
       }
-      const perCard = this._geo.R * ((2 * Math.PI) / this._ring.length);
+      const perCard = Math.max(50, this._geo.l * 0.42);
       const dt = Math.max(1, e.timeStamp - drag.time);
-      drag.v = drag.v * 0.6 + ((drag.last - e.clientX) / perCard / dt) * 0.4;
-      drag.last = e.clientX;
+      drag.v = drag.v * 0.6 + ((e.clientY - drag.last) / perCard / dt) * 0.4;
+      drag.last = e.clientY;
       drag.time = e.timeStamp;
-      // Vordere Karte folgt dem Finger
-      this._pos = this._goal = drag.pos - dx / perCard;
+      // Nach unten ziehen klappt die vordere Karte nach unten um. An den Enden gibt sie nur wenig nach
+      this._pos = this._goal = Math.max(-0.12, Math.min(this._ring.length - 0.88, drag.pos + dy / perCard));
       this._place();
     });
     const end = (e) => {
@@ -627,7 +704,7 @@ class DoorbellCameraCard extends HTMLElement {
       const v = e.timeStamp - drag.time < 80 ? drag.v : 0;
       drag = null;
       if (!dragged) return;
-      this._turnTo(Math.round(this._pos + Math.max(-4, Math.min(4, v * 260))));
+      this._turnTo(Math.round(this._pos + Math.max(-6, Math.min(6, v * 260))));
       // Der Klick folgt sofort auf das Loslassen. Spätere Klicks (z.B. Tastatur) nicht verschlucken
       setTimeout(() => (dragged = false), 50);
     };
@@ -644,14 +721,21 @@ class DoorbellCameraCard extends HTMLElement {
       true
     );
     let snap = null;
+    let turned = 0;
     el.addEventListener(
       "wheel",
       (e) => {
         // Strg + Mausrad ist der Zoom des Browsers
-        if (e.ctrlKey || this._ring.length < 2) return;
+        if (e.ctrlKey || !e.deltaY || !onRoll(e)) return;
+        if (!canTurn(e.deltaY)) {
+          // Der Rest derselben Bewegung soll die Seite nicht mitreißen
+          if (e.timeStamp - turned < 250) e.preventDefault();
+          return;
+        }
         e.preventDefault();
-        const px = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 33 : 1);
-        this._goal += Math.max(-1, Math.min(1, px / 100));
+        turned = e.timeStamp;
+        const px = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+        this._goal = this._clamp(this._goal + Math.max(-1, Math.min(1, px / 100)));
         this._animate();
         clearTimeout(snap);
         snap = setTimeout(() => this._turnTo(Math.round(this._goal)), 160);
@@ -659,9 +743,10 @@ class DoorbellCameraCard extends HTMLElement {
       { passive: false }
     );
     el.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const dir = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      if (!dir) return;
       e.preventDefault();
-      this._step(e.key === "ArrowRight" ? 1 : -1);
+      this._step(dir);
     });
   }
 
@@ -711,28 +796,25 @@ class DoorbellCameraCard extends HTMLElement {
     this._turnTo(Math.round(this._goal) + dir);
   }
 
-  // Nummer der Karte, die an dieser Stelle vorne steht. Der Kreis hat kein Ende
+  _clamp(pos) {
+    return Math.max(0, Math.min(this._ring.length - 1, pos));
+  }
+
+  // Nummer der Karte, die an dieser Stelle vorne steht
   _at(pos) {
-    const n = this._ring.length;
-    return n ? ((Math.round(pos) % n) + n) % n : 0;
+    return this._clamp(Math.round(pos));
   }
 
   _turnTo(pos) {
-    this._goal = pos;
+    this._goal = this._clamp(pos);
     this._front = this._ring[this._at(pos)] || null;
     this._waitForBack();
     this._animate();
   }
 
-  // Diesen Besuch auf kürzestem Weg nach vorne drehen, ohne Angabe den neuesten
+  // Zu diesem Besuch blättern, ohne Angabe zum neuesten
   _setFront(ts) {
-    const n = this._ring.length;
-    let to = this._ring.indexOf(ts);
-    if (to < 0) to = 0;
-    this._front = this._ring[to] || null;
-    if (n) this._goal = to + n * Math.round((this._goal - to) / n);
-    this._waitForBack();
-    this._animate();
+    this._turnTo(Math.max(0, this._ring.indexOf(ts)));
   }
 
   // Nach einer Minute ohne Bedienung wieder den neuesten zeigen
@@ -748,7 +830,7 @@ class DoorbellCameraCard extends HTMLElement {
     const tick = (now) => {
       this._frame = null;
       const rest = this._goal - this._pos;
-      // Bei reduzierter Bewegung springt der Kreis, bleibt aber räumlich
+      // Bei reduzierter Bewegung springt die Kartei, bleibt aber räumlich
       if (Math.abs(rest) < 0.002 || matchMedia("(prefers-reduced-motion: reduce)").matches) this._pos = this._goal;
       else {
         this._pos += rest * (1 - Math.exp(-(last ? Math.min(now - last, 50) : 16) / 130));
@@ -760,21 +842,37 @@ class DoorbellCameraCard extends HTMLElement {
     this._frame = requestAnimationFrame(tick);
   }
 
-  // Jede Karte an ihren Platz im Raum stellen
+  // Jede Karte steckt mit der Unterkante an der Achse. d ist ihr Abstand zur vorderen Karte:
+  // 0 steht vorne, größer lehnt dahinter, kleiner ist nach vorne umgeklappt
+  _angle(d) {
+    if (d >= 0) return FRONT_DEG + d * BEHIND_DEG;
+    if (d > -1) return FRONT_DEG + d * (FRONT_DEG - FLIPPED_DEG);
+    return FLIPPED_DEG + (d + 1) * 2;
+  }
+
   _place() {
     if (!this._geo) return;
-    const n = this._ring.length;
     const front = this._at(this._pos);
     this._ring.forEach((ts, i) => {
       const el = this._cards.get(ts);
       if (!el) return;
-      const angle = ((i - this._pos) * 360) / n;
-      const cos = Math.cos((angle * Math.PI) / 180);
-      el.style.transform = `rotateY(${angle}deg) translateZ(${this._geo.R}px)`;
-      // Licht kommt von vorne, hinten wird es dunkler
-      el.style.setProperty("--dark", (0.5 * (1 - cos) * (cos > 0 ? 1 : 0.55)).toFixed(3));
+      const d = i - this._pos;
+      // Weiter hinten und tief im Stapel ist eine Karte verdeckt
+      el.hidden = d > 9 || d < -4;
+      if (el.hidden) return;
+      const angle = this._angle(d);
+      el.style.transform = `rotateX(${angle}deg)`;
+      // Licht kommt von vorne oben
+      el.style.setProperty("--dark", (d >= 0 ? Math.min(0.62, d * 0.13) : Math.min(0.3, -d * 0.3)).toFixed(3));
       el.classList.toggle("front", i === front);
+      if (d < 6) this._fillCard(el, ts);
     });
+    const { w } = this._geo;
+    this._el.wheels.forEach((el, i) => {
+      el.style.transform = `translateX(${(i ? 1 : -1) * w * 0.55}px) rotateX(${-this._pos * 40}deg) rotateY(90deg)`;
+    });
+    this._el.navs[0].disabled = front === 0;
+    this._el.navs[1].disabled = front === this._ring.length - 1;
   }
 
   _render() {
@@ -810,20 +908,22 @@ class DoorbellCameraCard extends HTMLElement {
         if (this._cards.has(ts)) return;
         const el = this._makeCard(ts);
         this._cards.set(ts, el);
-        this._el.ring.appendChild(el);
+        this._el.roll.appendChild(el);
       });
-      // Beim ersten Anzeigen dreht sich der Kreis einmal kurz herein
-      if (first) this._pos = this._goal = -1.5;
+      // Beim ersten Anzeigen blättert die Kartei einmal kurz durch
+      if (first) this._pos = this._goal = Math.min(3, list.length - 1);
       this._setFront(this._front);
     }
     this._el.navs.forEach((el) => (el.hidden = list.length < 2));
-    list.forEach((ts) => {
+    list.forEach((ts, i) => {
       const el = this._cards.get(ts);
+      el.style.setProperty("--col", i % 4);
       const day = this._dayName(ts);
       el.querySelectorAll(".day").forEach((d) => (d.textContent = day));
+      el.querySelector(".face .tab span").textContent = this._tabText(ts);
       el.querySelector(".face").setAttribute("aria-label", `${day}, ${this._clock(ts)} Uhr`);
-      this._fillCard(el, ts);
     });
+    this._place();
     this._dropOld();
   }
 
@@ -833,19 +933,27 @@ class DoorbellCameraCard extends HTMLElement {
     this._dropUrls(keep);
   }
 
-  // Karte mit echter Dicke: Vorderseite, Rückseite und Schichten dazwischen
+  // Kurz genug für den Reiter: heute nur die Uhrzeit, sonst mit Wochentag, älter nur das Datum
+  _tabText(ts) {
+    const day = this._dayName(ts);
+    if (day === "Heute") return this._clock(ts);
+    if (/\d/.test(day)) return day;
+    const short = new Intl.DateTimeFormat("de-DE", { weekday: "short" }).format(new Date(ts));
+    return `${short} ${this._clock(ts)}`;
+  }
+
+  // Karteikarte mit Reiter, Vorderseite, Rückseite und Kante dazwischen
   _makeCard(ts) {
     const el = document.createElement("div");
     el.className = "visit";
     const when = `<span class="time">${this._esc(this._clock(ts))}</span><span class="day"></span>`;
-    el.innerHTML = `<div class="cast"></div>${[-3, -1.5, 0, 1.5, 3]
-      .map((z) => `<div class="edge" style="transform:translateZ(calc(var(--u) * ${z}))"></div>`)
-      .join("")}
-      <button class="face"><span class="none">${ICON_BELL}</span><img alt="" draggable="false" hidden>
-        <span class="shade"></span><span class="when">${when}</span><span class="dark"></span></button>
-      <div class="back"><span class="when">${when}</span><span class="dark"></span></div>`;
+    const tab = `<span class="tab"><span></span><span class="dark"></span></span>`;
+    el.innerHTML = `<div class="edge">${tab}</div>
+      <button class="face">${tab}<span class="photo"><span class="none">${ICON_BELL}</span>
+        <img alt="" draggable="false" hidden></span><span class="when">${when}</span><span class="dark"></span></button>
+      <div class="back">${tab}<span class="when">${when}</span><span class="dark"></span></div>`;
     el.addEventListener("click", () => {
-      // Die vordere Karte geht ins Vollbild, jede andere dreht sich erst nach vorne
+      // Die vordere Karte geht ins Vollbild, zu jeder anderen wird erst geblättert
       if (this._ring[this._at(this._goal)] === ts) this._openViewer(ts);
       else this._setFront(ts);
     });
@@ -934,7 +1042,7 @@ class DoorbellCameraCard extends HTMLElement {
     const { $ } = this._viewer;
     this._viewer.ts = ts;
     this._dropOld();
-    // Der Kreis dreht mit, ältere Besuche aus dem Protokoll stehen nicht darauf
+    // Die Kartei blättert mit, ältere Besuche aus dem Protokoll stecken nicht darin
     if (this._ring.includes(ts)) this._setFront(ts);
     const img = $("img");
     const msg = $(".msg");
@@ -978,7 +1086,7 @@ class DoorbellCameraCard extends HTMLElement {
     box.remove();
     this._viewer = null;
     if (!this.isConnected) return;
-    // Der Kreis steht danach bei dem Besuch, der zuletzt zu sehen war
+    // Die Kartei steht danach bei dem Besuch, der zuletzt zu sehen war
     this._setFront(this._ring.includes(ts) ? ts : this._front);
     this._dropOld();
     const card = this._cards.get(this._front);

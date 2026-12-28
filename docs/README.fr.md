@@ -2,21 +2,21 @@
 
 [English](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/README.md) | [Deutsch](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.de.md) | **Français** | [Español](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.es.md) | [日本語](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.ja.md)
 
-Version: 1.2.0
+Version: 1.3.0
 
 ![Doorbell Camera Card by Lutarym](Doorbell.png)
 
-Une carte Lovelace pour Home Assistant qui montre quand on a sonné, avec l'image de la caméra de chaque visite sur un cercle 3D que l'on peut tourner. Quand quelqu'un sonne, elle ouvre l'image en direct de la caméra en plein écran.
+Une carte Lovelace pour Home Assistant qui montre quand on a sonné, avec l'image de la caméra de chaque visite dans un fichier rotatif en 3D, comme les anciens répertoires téléphoniques de bureau. Quand quelqu'un sonne, elle ouvre l'image en direct de la caméra en plein écran.
 
 ## Fonctionnalités
 
-- Affiche les 8 dernières visites sous forme de cartes sur un véritable cercle 3D, la plus récente devant
-- Le cercle tourne sans fin : en faisant glisser la souris ou le doigt, avec la molette, les boutons fléchés ou les touches fléchées
-- Un appui sur une carte sur le côté ou à l'arrière l'amène devant
-- Un appui sur la carte de devant ouvre son image en plein écran. Un nouvel appui, la croix ou la touche Échap la ferme
+- Affiche les 30 dernières visites sous forme de fiches sur un axe horizontal, en vraie 3D, la plus récente devant
+- Les fiches se feuillettent vers le haut et vers le bas : en balayant avec le doigt, en faisant glisser la souris, avec la molette, les boutons fléchés ou les touches fléchées. La fiche de devant bascule vers le bas et la suivante apparaît
+- Chaque fiche a un onglet indiquant l'heure. Un appui sur un onglet amène directement à cette fiche
+- Un appui sur la fiche de devant ouvre son image en plein écran. Un nouvel appui, la croix ou la touche Échap la ferme
 - En plein écran, un balayage vers la gauche ou la droite fait défiler les visites précédentes et suivantes
 - S'adapte à la largeur et à la hauteur de la carte, également dans la vue par sections
-- Après une minute sans action, la visite la plus récente revient devant
+- Après une minute sans action, le fichier revient à la visite la plus récente
 - Un appui sur l'icône d'horloge ouvre l'historique avec toutes les visites du dernier jour, de la dernière semaine, du dernier mois ou de la dernière année
 - Ouvre l'image en direct de la caméra en plein écran quand on sonne, avec une durée d'affichage réglable
 - Chaque visite indique l'heure, le jour et l'image enregistrée de la caméra (les images nécessitent l'intégration ci-dessous)
@@ -40,7 +40,7 @@ Pour enregistrer une photo de la caméra à chaque coup de sonnette, installez l
 ### Installation manuelle
 
 1. Copiez `dist/doorbell-camera-card-by-lutarym.js` dans `/config/www/`.
-2. Ouvrez **Paramètres > Tableaux de bord > Ressources** et ajoutez `/local/doorbell-camera-card-by-lutarym.js?v=1.2.0` comme **Module JavaScript**.
+2. Ouvrez **Paramètres > Tableaux de bord > Ressources** et ajoutez `/local/doorbell-camera-card-by-lutarym.js?v=1.3.0` comme **Module JavaScript**.
 3. Rechargez votre navigateur.
 
 ## Mise à jour
@@ -77,9 +77,9 @@ duration: 30
 - Si la caméra n'est pas disponible, le plein écran affiche un message à la place de l'image.
 - Les coups de sonnette sont chargés depuis l'historique de Home Assistant, jusqu'à 365 jours en arrière.
 - Sans l'intégration, les données proviennent du recorder, qui ne conserve que 10 jours par défaut. Pour voir un mois ou une année entière, augmentez `purge_keep_days` dans la configuration du recorder.
-- Sans image enregistrée, la visite apparaît sous forme de carte avec une cloche, l'heure et le jour. Le cercle reste en 3D.
-- Quand le pointeur est sur le cercle, la molette tourne le cercle au lieu de faire défiler la page.
-- Si l'appareil est réglé sur mouvement réduit, le cercle reste en 3D et peut être tourné, mais sans animation.
+- Sans image enregistrée, la visite apparaît sous forme de carte avec une cloche, l'heure et le jour. Le fichier reste en 3D.
+- Balayer ou utiliser la molette sur les fiches les fait défiler. À côté des fiches, ainsi qu’au début ou à la fin du fichier, le même geste fait défiler le tableau de bord.
+- Si l'appareil est réglé sur mouvement réduit, le fichier reste en 3D et peut être feuilleté, mais sans animation.
 - La carte a toujours un fond sombre, quel que soit le thème de Home Assistant.
 
 ## Licence
