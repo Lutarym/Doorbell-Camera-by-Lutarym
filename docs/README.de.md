@@ -2,7 +2,7 @@
 
 [English](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/README.md) | **Deutsch** | [Français](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.fr.md) | [Español](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.es.md) | [日本語](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.ja.md)
 
-Version: 1.3.0
+Version: 1.4.0
 
 ![Doorbell Camera Card by Lutarym](Doorbell.png)
 
@@ -40,7 +40,7 @@ Damit bei jedem Klingeln ein Kamerabild gespeichert wird, installiere die Integr
 ### Manuell
 
 1. Kopiere `dist/doorbell-camera-card-by-lutarym.js` nach `/config/www/`.
-2. Öffne **Einstellungen > Dashboards > Ressourcen** und füge `/local/doorbell-camera-card-by-lutarym.js?v=1.3.0` als **JavaScript-Modul** hinzu.
+2. Öffne **Einstellungen > Dashboards > Ressourcen** und füge `/local/doorbell-camera-card-by-lutarym.js?v=1.4.0` als **JavaScript-Modul** hinzu.
 3. Lade den Browser neu.
 
 ## Aktualisieren

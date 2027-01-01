@@ -2,7 +2,7 @@
 
 **English** | [Deutsch](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.de.md) | [Français](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.fr.md) | [Español](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.es.md) | [日本語](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.ja.md)
 
-Version: 1.3.0
+Version: 1.4.0
 
 ![Doorbell Camera Card by Lutarym](docs/Doorbell.png)
 
@@ -40,7 +40,7 @@ To store a camera snapshot of every press, install the integration [Event Snapsh
 ### Manual
 
 1. Copy `dist/doorbell-camera-card-by-lutarym.js` to `/config/www/`.
-2. Go to **Settings > Dashboards > Resources** and add `/local/doorbell-camera-card-by-lutarym.js?v=1.3.0` as **JavaScript module**.
+2. Go to **Settings > Dashboards > Resources** and add `/local/doorbell-camera-card-by-lutarym.js?v=1.4.0` as **JavaScript module**.
 3. Reload your browser.
 
 ## Update

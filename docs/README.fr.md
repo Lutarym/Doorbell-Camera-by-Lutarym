@@ -2,7 +2,7 @@
 
 [English](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/README.md) | [Deutsch](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.de.md) | **Français** | [Español](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.es.md) | [日本語](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.ja.md)
 
-Version: 1.3.0
+Version: 1.4.0
 
 ![Doorbell Camera Card by Lutarym](Doorbell.png)
 
@@ -40,7 +40,7 @@ Pour enregistrer une photo de la caméra à chaque coup de sonnette, installez l
 ### Installation manuelle
 
 1. Copiez `dist/doorbell-camera-card-by-lutarym.js` dans `/config/www/`.
-2. Ouvrez **Paramètres > Tableaux de bord > Ressources** et ajoutez `/local/doorbell-camera-card-by-lutarym.js?v=1.3.0` comme **Module JavaScript**.
+2. Ouvrez **Paramètres > Tableaux de bord > Ressources** et ajoutez `/local/doorbell-camera-card-by-lutarym.js?v=1.4.0` comme **Module JavaScript**.
 3. Rechargez votre navigateur.
 
 ## Mise à jour

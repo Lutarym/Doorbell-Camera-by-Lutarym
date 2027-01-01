@@ -2,7 +2,7 @@
 
 [English](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/README.md) | [Deutsch](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.de.md) | [Français](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.fr.md) | [Español](https://github.com/Lutarym/Doorbell-Camera-by-Lutarym/blob/main/docs/README.es.md) | **日本語**
 
-バージョン: 1.3.0
+バージョン: 1.4.0
 
 ![Doorbell Camera Card by Lutarym](Doorbell.png)
 
@@ -40,7 +40,7 @@
 ### 手動
 
 1. `dist/doorbell-camera-card-by-lutarym.js` を `/config/www/` にコピーします。
-2. **設定 > ダッシュボード > リソース** を開き、`/local/doorbell-camera-card-by-lutarym.js?v=1.3.0` を **JavaScript モジュール** として追加します。
+2. **設定 > ダッシュボード > リソース** を開き、`/local/doorbell-camera-card-by-lutarym.js?v=1.4.0` を **JavaScript モジュール** として追加します。
 3. ブラウザーを再読み込みします。
 
 ## アップデート

@@ -1,5 +1,5 @@
 /* Doorbell Camera Card by Lutarym für Home Assistant
- * Version 1.3.0
+ * Version 1.4.0
  * Zeigt die letzten Besuche als räumliche Rollkartei, jede Karte mit Kamerabild und Uhrzeit.
  * Senkrecht ziehen, wischen oder Mausrad blättert, Antippen der vorderen Karte öffnet das Vollbild.
  * Bei einem Klingeln erscheint das Kamerabild im Vollbild.
@@ -67,7 +67,7 @@ function T(text, vars) {
   return out;
 }
 
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 const HISTORY_DAYS = 365;
 const MAX_ENTRIES = 30;
 const PERIODS = [
