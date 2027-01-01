@@ -25,7 +25,7 @@
 
 ## 画像の保存
 
-ドアベルが押されるたびにカメラ画像を保存するには、統合 [Event Snapshot Recorder by Lutarym](https://github.com/Lutarym/event-snapshot-recorder-by-lutarym) をインストールし、同じドアベルのエンティティを設定してください。カードが自動的に検出します。この統合を使うと、レコーダーの設定に関係なく、履歴も 1 年間保存されます。
+ドアベルが押されるたびにカメラ画像を保存するには、統合 [Event Snapshot Recorder by Lutarym](https://github.com/Lutarym/Event-Snapshot-Recorder-by-Lutarym) をインストールし、同じドアベルのエンティティを設定してください。カードが自動的に検出します。この統合を使うと、レコーダーの設定に関係なく、履歴も 1 年間保存されます。
 
 ## インストール
 

@@ -25,7 +25,7 @@ Una tarjeta Lovelace para Home Assistant que muestra cuándo han llamado al timb
 
 ## Fotos
 
-Para guardar una foto de la cámara en cada llamada, instala la integración [Event Snapshot Recorder by Lutarym](https://github.com/Lutarym/event-snapshot-recorder-by-lutarym) y configúrala para la misma entidad del timbre. La tarjeta la detecta automáticamente. Con la integración, el historial también se conserva durante un año, sin depender de los ajustes del recorder.
+Para guardar una foto de la cámara en cada llamada, instala la integración [Event Snapshot Recorder by Lutarym](https://github.com/Lutarym/Event-Snapshot-Recorder-by-Lutarym) y configúrala para la misma entidad del timbre. La tarjeta la detecta automáticamente. Con la integración, el historial también se conserva durante un año, sin depender de los ajustes del recorder.
 
 ## Instalación
 

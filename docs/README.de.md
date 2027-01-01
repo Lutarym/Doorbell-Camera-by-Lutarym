@@ -25,7 +25,7 @@ Eine Lovelace-Karte für Home Assistant, die zeigt, wann es geklingelt hat, mit 
 
 ## Kamerabilder speichern
 
-Damit bei jedem Klingeln ein Kamerabild gespeichert wird, installiere die Integration [Event Snapshot Recorder by Lutarym](https://github.com/Lutarym/event-snapshot-recorder-by-lutarym) und richte sie für dieselbe Klingel-Entität ein. Die Karte erkennt sie automatisch. Mit der Integration bleibt auch das Protokoll ein Jahr lang erhalten, unabhängig von den Einstellungen des Recorders.
+Damit bei jedem Klingeln ein Kamerabild gespeichert wird, installiere die Integration [Event Snapshot Recorder by Lutarym](https://github.com/Lutarym/Event-Snapshot-Recorder-by-Lutarym) und richte sie für dieselbe Klingel-Entität ein. Die Karte erkennt sie automatisch. Mit der Integration bleibt auch das Protokoll ein Jahr lang erhalten, unabhängig von den Einstellungen des Recorders.
 
 ## Installation
 

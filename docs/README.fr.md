@@ -25,7 +25,7 @@ Une carte Lovelace pour Home Assistant qui montre quand on a sonné, avec l'imag
 
 ## Photos
 
-Pour enregistrer une photo de la caméra à chaque coup de sonnette, installez l'intégration [Event Snapshot Recorder by Lutarym](https://github.com/Lutarym/event-snapshot-recorder-by-lutarym) et configurez-la pour la même entité de sonnette. La carte la détecte automatiquement. Avec l'intégration, l'historique est aussi conservé pendant un an, quels que soient les réglages du recorder.
+Pour enregistrer une photo de la caméra à chaque coup de sonnette, installez l'intégration [Event Snapshot Recorder by Lutarym](https://github.com/Lutarym/Event-Snapshot-Recorder-by-Lutarym) et configurez-la pour la même entité de sonnette. La carte la détecte automatiquement. Avec l'intégration, l'historique est aussi conservé pendant un an, quels que soient les réglages du recorder.
 
 ## Installation
 
