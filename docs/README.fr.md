@@ -49,14 +49,14 @@ Avec HACS, installez la mise à jour proposée et rechargez votre navigateur. Ap
 
 ## Configuration
 
-Modifiez votre tableau de bord, choisissez **Ajouter une carte**, puis **Doorbell Camera Card by Lutarym**. Toutes les options se règlent dans l'éditeur visuel. La carte et son éditeur sont en allemand ; le tableau indique donc aussi les noms des champs en allemand.
+Modifiez votre tableau de bord, choisissez **Ajouter une carte**, puis **Doorbell Camera Card by Lutarym**. Toutes les options se règlent dans l'éditeur visuel. La carte et son éditeur existent en allemand, anglais, français et japonais, selon la langue réglée dans Home Assistant.
 
 | Option | Champ dans l'éditeur | Obligatoire | Par défaut | Description |
 | --- | --- | --- | --- | --- |
-| `name` | Name der Karte | non | `Doorbell Camera Card by Lutarym` | Nom affiché en plein écran et dans l'historique. Le nom par défaut n'est pas affiché |
-| `entity` | Klingel Entität | oui |  | Entité de la sonnette (`binary_sensor` ou `event`) |
-| `camera_entity` | Kamera Entität | non |  | Entité de la caméra affichée en plein écran |
-| `duration` | Anzeigedauer Kamerabild (Sekunden) | non | `30` | Durée d'affichage de l'image en secondes (1 à 600) |
+| `name` | Nom de la carte | non | `Doorbell Camera Card by Lutarym` | Nom affiché en plein écran et dans l'historique. Le nom par défaut n'est pas affiché |
+| `entity` | Entité de la sonnette | oui |  | Entité de la sonnette (`binary_sensor` ou `event`) |
+| `camera_entity` | Entité de la caméra | non |  | Entité de la caméra affichée en plein écran |
+| `duration` | Durée d’affichage de l’image (secondes) | non | `30` | Durée d'affichage de l'image en secondes (1 à 600) |
 
 ### Exemple YAML
 

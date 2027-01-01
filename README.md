@@ -49,14 +49,14 @@ With HACS, install the offered update and reload your browser. After a manual in
 
 ## Configuration
 
-Edit your dashboard, choose **Add card** and pick **Doorbell Camera Card by Lutarym**. All options can be set in the visual editor. The card and its editor are in German, so the table also lists the German field names.
+Edit your dashboard, choose **Add card** and pick **Doorbell Camera Card by Lutarym**. All options can be set in the visual editor. The card and its editor are available in German, English, French and Japanese, following the language set in Home Assistant.
 
 | Option | Field in the editor | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `name` | Name der Karte | no | `Doorbell Camera Card by Lutarym` | Name shown in fullscreen and in the log. The default name is not displayed |
-| `entity` | Klingel Entität | yes |  | Doorbell entity (`binary_sensor` or `event`) |
-| `camera_entity` | Kamera Entität | no |  | Camera entity shown in fullscreen |
-| `duration` | Anzeigedauer Kamerabild (Sekunden) | no | `30` | Display time of the camera image in seconds (1 to 600) |
+| `name` | Card name | no | `Doorbell Camera Card by Lutarym` | Name shown in fullscreen and in the log. The default name is not displayed |
+| `entity` | Doorbell entity | yes |  | Doorbell entity (`binary_sensor` or `event`) |
+| `camera_entity` | Camera entity | no |  | Camera entity shown in fullscreen |
+| `duration` | Camera image display time (seconds) | no | `30` | Display time of the camera image in seconds (1 to 600) |
 
 ### YAML example
 

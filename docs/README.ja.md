@@ -49,14 +49,14 @@ HACS の場合は、表示されたアップデートをインストールし、
 
 ## 設定
 
-ダッシュボードを編集し、**カードを追加** から **Doorbell Camera Card by Lutarym** を選択します。すべてのオプションはビジュアルエディターで設定できます。カードとエディターの表示はドイツ語のため、表にはドイツ語の項目名も記載しています。
+ダッシュボードを編集し、**カードを追加** から **Doorbell Camera Card by Lutarym** を選択します。すべてのオプションはビジュアルエディターで設定できます。カードとエディターはドイツ語、英語、フランス語、日本語に対応し、Home Assistant の言語設定に従います。
 
 | オプション | エディターの項目名 | 必須 | 初期値 | 説明 |
 | --- | --- | --- | --- | --- |
-| `name` | Name der Karte | いいえ | `Doorbell Camera Card by Lutarym` | 全画面と履歴に表示する名前。初期値の名前は表示されません |
-| `entity` | Klingel Entität | はい |  | ドアベルのエンティティ（`binary_sensor` または `event`） |
-| `camera_entity` | Kamera Entität | いいえ |  | 全画面で表示するカメラのエンティティ |
-| `duration` | Anzeigedauer Kamerabild (Sekunden) | いいえ | `30` | カメラ映像の表示時間（秒、1～600） |
+| `name` | カード名 | いいえ | `Doorbell Camera Card by Lutarym` | 全画面と履歴に表示する名前。初期値の名前は表示されません |
+| `entity` | ドアベルのエンティティ | はい |  | ドアベルのエンティティ（`binary_sensor` または `event`） |
+| `camera_entity` | カメラのエンティティ | いいえ |  | 全画面で表示するカメラのエンティティ |
+| `duration` | カメラ画像の表示時間(秒) | いいえ | `30` | カメラ映像の表示時間（秒、1～600） |
 
 ### YAML の例
 

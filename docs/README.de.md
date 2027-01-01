@@ -49,7 +49,7 @@ Installiere mit HACS das angebotene Update und lade den Browser neu. Bei manuell
 
 ## Konfiguration
 
-Bearbeite dein Dashboard, wähle **Karte hinzufügen** und dann **Doorbell Camera Card by Lutarym**. Alle Optionen lassen sich im visuellen Editor einstellen.
+Bearbeite dein Dashboard, wähle **Karte hinzufügen** und dann **Doorbell Camera Card by Lutarym**. Alle Optionen lassen sich im visuellen Editor einstellen. Karte und Editor gibt es auf Deutsch, Englisch, Französisch und Japanisch, je nach Sprache in Home Assistant.
 
 | Option | Feld im Editor | Pflicht | Standard | Beschreibung |
 | --- | --- | --- | --- | --- |

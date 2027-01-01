@@ -49,14 +49,14 @@ Con HACS, instala la actualización ofrecida y recarga el navegador. Si la insta
 
 ## Configuración
 
-Edita tu panel de control, elige **Añadir tarjeta** y selecciona **Doorbell Camera Card by Lutarym**. Todas las opciones se pueden ajustar en el editor visual. La tarjeta y su editor están en alemán, por eso la tabla incluye también los nombres de los campos en alemán.
+Edita tu panel de control, elige **Añadir tarjeta** y selecciona **Doorbell Camera Card by Lutarym**. Todas las opciones se pueden ajustar en el editor visual. La tarjeta y su editor están disponibles en alemán, inglés, francés y japonés, según el idioma de Home Assistant. En español se muestran en inglés, por eso la tabla incluye los nombres de los campos en inglés.
 
 | Opción | Campo en el editor | Obligatorio | Predeterminado | Descripción |
 | --- | --- | --- | --- | --- |
-| `name` | Name der Karte | no | `Doorbell Camera Card by Lutarym` | Nombre que aparece a pantalla completa y en el historial. El nombre predeterminado no se muestra |
-| `entity` | Klingel Entität | sí |  | Entidad del timbre (`binary_sensor` o `event`) |
-| `camera_entity` | Kamera Entität | no |  | Entidad de la cámara que se muestra a pantalla completa |
-| `duration` | Anzeigedauer Kamerabild (Sekunden) | no | `30` | Duración de la imagen de la cámara en segundos (de 1 a 600) |
+| `name` | Card name | no | `Doorbell Camera Card by Lutarym` | Nombre que aparece a pantalla completa y en el historial. El nombre predeterminado no se muestra |
+| `entity` | Doorbell entity | sí |  | Entidad del timbre (`binary_sensor` o `event`) |
+| `camera_entity` | Camera entity | no |  | Entidad de la cámara que se muestra a pantalla completa |
+| `duration` | Camera image display time (seconds) | no | `30` | Duración de la imagen de la cámara en segundos (de 1 a 600) |
 
 ### Ejemplo en YAML
 
