@@ -11,14 +11,70 @@
  * https://www.gnu.org/licenses/gpl-3.0.html
  */
 
+// ---------- Sprachen ----------
+// Die deutschen Texte stehen im Code und sind zugleich die Schlüssel in TEXTS.
+// Reihenfolge der Übersetzungen: Englisch, Französisch, Japanisch.
+// Maßgeblich ist die Sprache in Home Assistant, für alle übrigen gilt Englisch.
+const TEXT_LANGS = ['en', 'fr', 'ja'];
+const TEXTS = {
+  '1 Tag': ['1 day', '1 jour', '1日'],
+  '1 Woche': ['1 week', '1 semaine', '1週間'],
+  '1 Monat': ['1 month', '1 mois', '1か月'],
+  '1 Jahr': ['1 year', '1 an', '1年'],
+  'Name der Karte': ['Card name', 'Nom de la carte', 'カード名'],
+  'Klingel Entität': ['Doorbell entity', 'Entité de la sonnette', 'ドアベルのエンティティ'],
+  'Kamera Entität': ['Camera entity', 'Entité de la caméra', 'カメラのエンティティ'],
+  'Anzeigedauer Kamerabild (Sekunden)': ['Camera image display time (seconds)', 'Durée d’affichage de l’image (secondes)', 'カメラ画像の表示時間(秒)'],
+  'Es hat geklingelt. Kamerabild nicht verfügbar.': ['The doorbell rang. Camera image not available.', 'On a sonné. Image de la caméra non disponible.', 'ドアベルが鳴りました。カメラ画像は利用できません。'],
+  'Kamerabild wird geladen': ['Loading camera image', 'Chargement de l’image de la caméra', 'カメラ画像を読み込み中'],
+  'Bild anzeigen': ['Show image', 'Afficher l’image', '画像を表示'],
+  'Heute': ['Today', 'Aujourd’hui', '今日'],
+  'Gestern': ['Yesterday', 'Hier', '昨日'],
+  'Letzte Besuche, mit den Pfeiltasten blättern': ['Recent visits, browse with the arrow keys', 'Dernières visites, à parcourir avec les flèches', '最近の訪問、矢印キーで切り替え'],
+  'Späterer Besuch': ['Later visit', 'Visite plus récente', '新しい訪問'],
+  'Früherer Besuch': ['Earlier visit', 'Visite précédente', '以前の訪問'],
+  'Protokoll': ['Log', 'Journal', '履歴'],
+  'Bitte eine Klingel Entität auswählen.': ['Please select a doorbell entity.', 'Veuillez choisir une entité de sonnette.', 'ドアベルのエンティティを選択してください。'],
+  'Entität nicht gefunden: {id}': ['Entity not found: {id}', 'Entité introuvable : {id}', 'エンティティが見つかりません: {id}'],
+  'Noch kein Klingeln aufgezeichnet.': ['No rings recorded yet.', 'Aucun coup de sonnette enregistré.', 'まだ呼び出しの記録はありません。'],
+  '{day}, {time} Uhr': ['{day}, {time}', '{day}, {time}', '{day} {time}'],
+  'Kamerabild {day}, {time} Uhr': ['Camera image {day}, {time}', 'Image de la caméra {day}, {time}', 'カメラ画像 {day} {time}'],
+  'Kamerabild': ['Camera image', 'Image de la caméra', 'カメラ画像'],
+  'Schließen': ['Close', 'Fermer', '閉じる'],
+  'Zu diesem Klingeln ist kein Bild gespeichert.': ['No image is stored for this ring.', 'Aucune image enregistrée pour ce coup de sonnette.', 'この呼び出しの画像は保存されていません。'],
+  'Bild wird geladen': ['Loading image', 'Chargement de l’image', '画像を読み込み中'],
+  'Bild nicht mehr vorhanden.': ['Image no longer available.', 'L’image n’existe plus.', '画像はもうありません。'],
+  'Bild konnte nicht geladen werden.': ['The image could not be loaded.', 'L’image n’a pas pu être chargée.', '画像を読み込めませんでした。'],
+  'Klingelprotokoll': ['Doorbell log', 'Journal de la sonnette', 'ドアベル履歴'],
+  'Kein Klingeln in diesem Zeitraum.': ['No rings in this period.', 'Aucun coup de sonnette sur cette période.', 'この期間の呼び出しはありません。'],
+  'Zeigt, wer wann geklingelt hat, mit Kamerabild im Vollbild.': ['Shows who rang and when, with a full-screen camera image.', 'Montre qui a sonné et quand, avec l’image de la caméra en plein écran.', '誰がいつドアベルを鳴らしたかを、カメラ画像の全画面表示とともに示します。'],
+};
+let uiHass = null;
+function uiLang() {
+  const hass = uiHass || document.querySelector('home-assistant')?.hass;
+  const raw = hass?.locale?.language || hass?.language || navigator.language || 'en';
+  const short = String(raw).slice(0, 2).toLowerCase();
+  return short === 'de' || TEXT_LANGS.includes(short) ? short : 'en';
+}
+// Sprachkennung für Datum und Uhrzeit
+function uiLocale() {
+  return uiLang() === 'de' ? 'de-DE' : uiLang();
+}
+function T(text, vars) {
+  const i = TEXT_LANGS.indexOf(uiLang());
+  let out = (i >= 0 && TEXTS[text]?.[i]) || text;
+  for (const key in vars) out = out.split(`{${key}}`).join(vars[key]);
+  return out;
+}
+
 const VERSION = "1.3.0";
 const HISTORY_DAYS = 365;
 const MAX_ENTRIES = 30;
 const PERIODS = [
-  { key: "day", label: "1 Tag", days: 1 },
-  { key: "week", label: "1 Woche", days: 7 },
-  { key: "month", label: "1 Monat", days: 30 },
-  { key: "year", label: "1 Jahr", days: 365 },
+  { key: "day", get label() { return T('1 Tag'); }, days: 1 },
+  { key: "week", get label() { return T('1 Woche'); }, days: 7 },
+  { key: "month", get label() { return T('1 Monat'); }, days: 30 },
+  { key: "year", get label() { return T('1 Jahr'); }, days: 365 },
 ];
 // Nur bei frischem Klingeln Vollbild zeigen. Großzügig, falls die Uhr des Tablets etwas abweicht
 const FRESH_MS = 30000;
@@ -165,10 +221,10 @@ const VIEWER_CSS = `${WHEN_CSS}
   .older { right: max(16px, env(safe-area-inset-right)); }`;
 
 const LABELS = {
-  name: "Name der Karte",
-  entity: "Klingel Entität",
-  camera_entity: "Kamera Entität",
-  duration: "Anzeigedauer Kamerabild (Sekunden)",
+  get name() { return T('Name der Karte'); },
+  get entity() { return T('Klingel Entität'); },
+  get camera_entity() { return T('Kamera Entität'); },
+  get duration() { return T('Anzeigedauer Kamerabild (Sekunden)'); },
 };
 
 class DoorbellCameraCard extends HTMLElement {
@@ -285,6 +341,8 @@ class DoorbellCameraCard extends HTMLElement {
   set hass(hass) {
     const reconnected = this._hass && this._hass.connected === false && hass.connected !== false;
     this._hass = hass;
+    uiHass = hass;
+    if (this._lang !== uiLang()) this._relabel();
     const id = this._config.entity;
     if (!id) return;
     const st = hass.states[id];
@@ -449,8 +507,8 @@ class DoorbellCameraCard extends HTMLElement {
     msg.style.cssText =
       "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;" +
       "padding:24px;text-align:center;color:#fff;font:500 1.5em sans-serif;";
-    const failed = "Es hat geklingelt. Kamerabild nicht verfügbar.";
-    msg.textContent = token ? "Kamerabild wird geladen" : failed;
+    const failed = T('Es hat geklingelt. Kamerabild nicht verfügbar.');
+    msg.textContent = token ? T('Kamerabild wird geladen') : failed;
     overlay.appendChild(msg);
     if (token) {
       const img = document.createElement("img");
@@ -492,13 +550,13 @@ class DoorbellCameraCard extends HTMLElement {
 
   _fmt(ts, withWeekday) {
     const d = new Date(ts);
-    const date = new Intl.DateTimeFormat("de-DE", {
+    const date = new Intl.DateTimeFormat(uiLocale(), {
       weekday: withWeekday ? "short" : undefined,
       day: "2-digit",
       month: "2-digit",
       year: "2-digit",
     }).format(d);
-    const time = new Intl.DateTimeFormat("de-DE", {
+    const time = new Intl.DateTimeFormat(uiLocale(), {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -509,7 +567,7 @@ class DoorbellCameraCard extends HTMLElement {
   _row(ts) {
     const f = this._fmt(ts, true);
     const cam = this._images.has(ts)
-      ? `<button class="cam" data-img="${ts}" title="Bild anzeigen"><ha-icon icon="mdi:camera"></ha-icon></button>`
+      ? `<button class="cam" data-img="${ts}" title="${T('Bild anzeigen')}"><ha-icon icon="mdi:camera"></ha-icon></button>`
       : `<span class="cam"></span>`;
     return `<li><span class="d">${this._esc(f.date)}</span><span class="t">${this._esc(f.time)}</span>${cam}</li>`;
   }
@@ -558,10 +616,10 @@ class DoorbellCameraCard extends HTMLElement {
     const date = new Date(ts);
     const now = new Date();
     const diff = day(now) - day(date);
-    if (diff === 0) return "Heute";
-    if (diff === 1) return "Gestern";
-    if (diff > 1 && diff < 7) return new Intl.DateTimeFormat("de-DE", { weekday: "long" }).format(date);
-    return new Intl.DateTimeFormat("de-DE", {
+    if (diff === 0) return T('Heute');
+    if (diff === 1) return T('Gestern');
+    if (diff > 1 && diff < 7) return new Intl.DateTimeFormat(uiLocale(), { weekday: "long" }).format(date);
+    return new Intl.DateTimeFormat(uiLocale(), {
       day: "2-digit",
       month: "2-digit",
       year: date.getFullYear() === now.getFullYear() ? undefined : "2-digit",
@@ -569,21 +627,39 @@ class DoorbellCameraCard extends HTMLElement {
   }
 
   _clock(ts) {
-    return new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" }).format(new Date(ts));
+    return new Intl.DateTimeFormat(uiLocale(), { hour: "2-digit", minute: "2-digit" }).format(new Date(ts));
+  }
+
+  // Andere Sprache: feste Beschriftungen neu setzen, die Kartei bleibt stehen
+  _relabel() {
+    this._lang = uiLang();
+    if (!this._el) return;
+    this._el.stage.setAttribute("aria-label", T("Letzte Besuche, mit den Pfeiltasten blättern"));
+    [
+      [".newer", T("Späterer Besuch")],
+      [".older", T("Früherer Besuch")],
+      [".log", T("Protokoll")],
+    ].forEach(([sel, text]) => {
+      const el = this.shadowRoot.querySelector(`.nav${sel}`);
+      el.title = text;
+      el.setAttribute("aria-label", text);
+    });
+    this._render();
   }
 
   _build() {
+    this._lang = uiLang();
     this.shadowRoot.innerHTML = `
       <style>${CARD_CSS}</style>
       <ha-card>
-        <div class="stage" tabindex="0" role="group" aria-label="Letzte Besuche, mit den Pfeiltasten blättern">
+        <div class="stage" tabindex="0" role="group" aria-label="${T('Letzte Besuche, mit den Pfeiltasten blättern')}">
           <div class="space"><div class="roll">
             <div class="shadow"></div><div class="deck"></div><div class="lip"></div>
             <div class="wheel"></div><div class="wheel"></div><div class="axle"></div>
           </div></div>
-          <button class="nav newer" title="Späterer Besuch" aria-label="Späterer Besuch">${ICON_UP}</button>
-          <button class="nav older" title="Früherer Besuch" aria-label="Früherer Besuch">${ICON_DOWN}</button>
-          <button class="nav log" title="Protokoll" aria-label="Protokoll">${ICON_LOG}</button>
+          <button class="nav newer" title="${T('Späterer Besuch')}" aria-label="${T('Späterer Besuch')}">${ICON_UP}</button>
+          <button class="nav older" title="${T('Früherer Besuch')}" aria-label="${T('Früherer Besuch')}">${ICON_DOWN}</button>
+          <button class="nav log" title="${T('Protokoll')}" aria-label="${T('Protokoll')}">${ICON_LOG}</button>
         </div>
         <div class="hint"></div>
       </ha-card>`;
@@ -880,9 +956,9 @@ class DoorbellCameraCard extends HTMLElement {
     if (!this._el) this._build();
     const id = this._config.entity;
     let hint = "";
-    if (!id) hint = "Bitte eine Klingel Entität auswählen.";
-    else if (this._hass && !this._hass.states[id]) hint = `Entität nicht gefunden: ${id}`;
-    else if (!this._presses.length) hint = "Noch kein Klingeln aufgezeichnet.";
+    if (!id) hint = T('Bitte eine Klingel Entität auswählen.');
+    else if (this._hass && !this._hass.states[id]) hint = T("Entität nicht gefunden: {id}", { id });
+    else if (!this._presses.length) hint = T('Noch kein Klingeln aufgezeichnet.');
     this._el.hint.textContent = hint;
     this._el.hint.hidden = !hint;
     this._el.stage.hidden = !!hint;
@@ -921,7 +997,7 @@ class DoorbellCameraCard extends HTMLElement {
       const day = this._dayName(ts);
       el.querySelectorAll(".day").forEach((d) => (d.textContent = day));
       el.querySelector(".face .tab span").textContent = this._tabText(ts);
-      el.querySelector(".face").setAttribute("aria-label", `${day}, ${this._clock(ts)} Uhr`);
+      el.querySelector(".face").setAttribute("aria-label", T("{day}, {time} Uhr", { day, time: this._clock(ts) }));
     });
     this._place();
     this._dropOld();
@@ -936,9 +1012,9 @@ class DoorbellCameraCard extends HTMLElement {
   // Kurz genug für den Reiter: heute nur die Uhrzeit, sonst mit Wochentag, älter nur das Datum
   _tabText(ts) {
     const day = this._dayName(ts);
-    if (day === "Heute") return this._clock(ts);
+    if (day === T("Heute")) return this._clock(ts);
     if (/\d/.test(day)) return day;
-    const short = new Intl.DateTimeFormat("de-DE", { weekday: "short" }).format(new Date(ts));
+    const short = new Intl.DateTimeFormat(uiLocale(), { weekday: "short" }).format(new Date(ts));
     return `${short} ${this._clock(ts)}`;
   }
 
@@ -994,7 +1070,7 @@ class DoorbellCameraCard extends HTMLElement {
     const box = document.createElement("div");
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
-    box.setAttribute("aria-label", "Kamerabild");
+    box.setAttribute("aria-label", T('Kamerabild'));
     // Eigener Schattenbaum, damit Stile von Karte und Seite sich nicht stören
     box.attachShadow({ mode: "open" }).innerHTML = `
       <style>${VIEWER_CSS}</style>
@@ -1002,9 +1078,9 @@ class DoorbellCameraCard extends HTMLElement {
         <div class="msg"></div>
         <img hidden draggable="false">
         <div class="when"><span class="time"></span><span class="day"></span></div>
-        <button class="close" aria-label="Schließen">${ICON_CLOSE}</button>
-        <button class="newer" aria-label="Späterer Besuch">${ICON_LEFT}</button>
-        <button class="older" aria-label="Früherer Besuch">${ICON_RIGHT}</button>
+        <button class="close" aria-label="${T('Schließen')}">${ICON_CLOSE}</button>
+        <button class="newer" aria-label="${T('Späterer Besuch')}">${ICON_LEFT}</button>
+        <button class="older" aria-label="${T('Früherer Besuch')}">${ICON_RIGHT}</button>
       </div>`;
     box.style.cssText = "position:fixed;inset:0;z-index:99999;";
     const $ = (s) => box.shadowRoot.querySelector(s);
@@ -1055,27 +1131,27 @@ class DoorbellCameraCard extends HTMLElement {
     const name = this._config.name && this._config.name !== DEFAULT_NAME ? this._config.name : "";
     $(".time").textContent = this._clock(ts);
     $(".day").textContent = name ? `${day} · ${name}` : day;
-    img.alt = `Kamerabild ${day}, ${this._clock(ts)} Uhr`;
+    img.alt = T("Kamerabild {day}, {time} Uhr", { day, time: this._clock(ts) });
     $(".newer").hidden = !this._neighbour(-1);
     $(".older").hidden = !this._neighbour(1);
     if (!this._images.has(ts) || !this._entryId) {
-      say("Zu diesem Klingeln ist kein Bild gespeichert.");
+      say(T('Zu diesem Klingeln ist kein Bild gespeichert.'));
       return;
     }
-    say("Bild wird geladen");
+    say(T('Bild wird geladen'));
     const current = () => this._viewer && this._viewer.$ === $ && this._viewer.ts === ts;
     this._imageUrl(ts).then(
       (url) => {
         if (!current()) return;
         if (!url) {
-          say("Bild nicht mehr vorhanden.");
+          say(T('Bild nicht mehr vorhanden.'));
           return;
         }
         img.src = url;
         img.hidden = false;
         msg.textContent = "";
       },
-      () => current() && say("Bild konnte nicht geladen werden.")
+      () => current() && say(T('Bild konnte nicht geladen werden.'))
     );
   }
 
@@ -1122,7 +1198,7 @@ class DoorbellCameraCard extends HTMLElement {
         `<button class="tab${p.key === period.key ? " active" : ""}" data-period="${p.key}">${p.label}</button>`
     ).join("");
     const own = this._config.name && this._config.name !== DEFAULT_NAME ? `: ${this._config.name}` : "";
-    const title = `Klingelprotokoll${own}`;
+    const title = `${T('Klingelprotokoll')}${own}`;
     const scroll = this._log.querySelector("ul");
     const scrollTop = scroll ? scroll.scrollTop : 0;
 
@@ -1149,12 +1225,12 @@ class DoorbellCameraCard extends HTMLElement {
         .dcl li:last-child { border-bottom: none; }
       </style>
       <div class="dcl">
-        <div class="top"><b>${this._esc(title)}</b><button class="x" data-action="close" title="Schließen">&times;</button></div>
+        <div class="top"><b>${this._esc(title)}</b><button class="x" data-action="close" title="${T('Schließen')}">&times;</button></div>
         <div class="tabs">${tabs}</div>
         <ul>${
           list.length
             ? list.map((ts) => this._row(ts)).join("")
-            : `<li><span>Kein Klingeln in diesem Zeitraum.</span></li>`
+            : `<li><span>${T('Kein Klingeln in diesem Zeitraum.')}</span></li>`
         }</ul>
       </div>`;
 
@@ -1202,7 +1278,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "doorbell-camera-card-by-lutarym",
   name: "Doorbell Camera Card by Lutarym",
-  description: "Zeigt, wer wann geklingelt hat, mit Kamerabild im Vollbild.",
+  get description() { return T('Zeigt, wer wann geklingelt hat, mit Kamerabild im Vollbild.'); },
 });
 
 console.info(`Doorbell Camera Card by Lutarym ${VERSION}`);
